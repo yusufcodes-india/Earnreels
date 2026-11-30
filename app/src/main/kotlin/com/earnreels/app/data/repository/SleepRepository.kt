@@ -32,9 +32,17 @@ class SleepRepository(
         endTimeEpochMillis: Long,
         targetBedtimeHour: Int = 23,
         targetBedtimeMinute: Int = 0,
-        minDurationMinutes: Int = 420 // 7 hours
+        minDurationMinutes: Int = 420, // 7 hours
+        zone: ZoneId = ZoneId.systemDefault()
     ): SleepEvaluationResult {
-        val zone = ZoneId.systemDefault()
+        if (endTimeEpochMillis <= startTimeEpochMillis) {
+            return SleepEvaluationResult(
+                durationMinutes = 0,
+                bedtimeOnTime = false,
+                durationMet = false,
+                totalMinutesAwarded = 0
+            )
+        }
         val startDateTime = Instant.ofEpochMilli(startTimeEpochMillis).atZone(zone)
         val endDateTime = Instant.ofEpochMilli(endTimeEpochMillis).atZone(zone)
 

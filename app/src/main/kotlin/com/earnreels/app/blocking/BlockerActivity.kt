@@ -3,6 +3,7 @@ package com.earnreels.app.blocking
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
@@ -14,7 +15,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.HourglassBottom
 import androidx.compose.material3.Icon
@@ -79,10 +83,15 @@ fun BlockerContent(
     onGoHome: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    // Intercept back button to safely return to home screen
+    BackHandler(onBack = onGoHome)
+
     Column(
         modifier = modifier
             .fillMaxSize()
+            .safeDrawingPadding()
             .background(CharcoalBackground)
+            .verticalScroll(rememberScrollState())
             .padding(horizontal = Spacing.screenMargin, vertical = Spacing.xxl),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.SpaceBetween

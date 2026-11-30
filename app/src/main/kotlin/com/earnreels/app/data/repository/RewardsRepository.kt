@@ -77,9 +77,10 @@ class RewardsRepository(
      * Returns true if allowance remains (> 0), false if allowance has reached zero.
      */
     suspend fun deductMinutes(date: String, minutesToDeduct: Int = 1): Boolean {
+        val safeDeduct = minutesToDeduct.coerceAtLeast(0)
         val currentAllowance = getAllowanceForDateSync(date)
-        val newBalance = (currentAllowance.currentAllowanceMinutes - minutesToDeduct).coerceAtLeast(0)
-        val newTotalUsed = currentAllowance.totalUsedToday + minOf(minutesToDeduct, currentAllowance.currentAllowanceMinutes)
+        val newBalance = (currentAllowance.currentAllowanceMinutes - safeDeduct).coerceAtLeast(0)
+        val newTotalUsed = currentAllowance.totalUsedToday + minOf(safeDeduct, currentAllowance.currentAllowanceMinutes)
 
         val updated = currentAllowance.copy(
             currentAllowanceMinutes = newBalance,

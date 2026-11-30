@@ -38,8 +38,8 @@ fun HabitCard(
     primaryMetric: String,
     secondaryMetric: String,
     progress: Float,
-    accentColor: Color = LimeAccent,
     modifier: Modifier = Modifier,
+    accentColor: Color = LimeAccent,
     onClick: (() -> Unit)? = null
 ) {
     Card(

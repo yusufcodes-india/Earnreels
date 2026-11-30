@@ -2,18 +2,37 @@ package com.earnreels.app.data.preferences
 
 import android.content.Context
 import androidx.datastore.core.DataStore
+import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.earnreels.app.domain.model.AppSettings
+import com.earnreels.app.features.commitment.PledgeValidator
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
-val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "earnreels_settings")
+data class CommitmentState(
+    val enabled: Boolean = false,
+    val pledge: String = ""
+)
 
-class UserPreferences(private val context: Context) {
+val Context.dataStore: DataStore<Preferences> by preferencesDataStore(
+    name = "earnreels_settings",
+    corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() }
+)
+
+class UserPreferences private constructor(
+    private val dataStore: DataStore<Preferences>
+) {
+    constructor(context: Context) : this(context.dataStore)
+
+    companion object {
+        fun forTest(dataStore: DataStore<Preferences>): UserPreferences = UserPreferences(dataStore)
+    }
 
     private object Keys {
         val DAILY_STEP_GOAL = intPreferencesKey("daily_step_goal")
@@ -33,9 +52,13 @@ class UserPreferences(private val context: Context) {
         val REWARD_WORKOUT = intPreferencesKey("reward_workout")
         val REWARD_BEDTIME = intPreferencesKey("reward_bedtime")
         val REWARD_SLEEP_DURATION = intPreferencesKey("reward_sleep_duration")
+
+        // Commitment Mode
+        val COMMITMENT_MODE_ENABLED = booleanPreferencesKey("commitment_mode_enabled")
+        val COMMITMENT_PLEDGE = stringPreferencesKey("commitment_pledge")
     }
 
-    val appSettingsFlow: Flow<AppSettings> = context.dataStore.data.map { prefs ->
+    val appSettingsFlow: Flow<AppSettings> = dataStore.data.map { prefs ->
         AppSettings(
             dailyStepGoal = prefs[Keys.DAILY_STEP_GOAL] ?: 8000,
             targetBedtimeHour = prefs[Keys.TARGET_BEDTIME_HOUR] ?: 23,
@@ -48,33 +71,59 @@ class UserPreferences(private val context: Context) {
     }
 
     suspend fun updateDailyStepGoal(goal: Int) {
-        context.dataStore.edit { it[Keys.DAILY_STEP_GOAL] = goal }
+        dataStore.edit { it[Keys.DAILY_STEP_GOAL] = goal }
     }
 
     suspend fun updateTargetBedtime(hour: Int, minute: Int) {
-        context.dataStore.edit {
+        dataStore.edit {
             it[Keys.TARGET_BEDTIME_HOUR] = hour
             it[Keys.TARGET_BEDTIME_MINUTE] = minute
         }
     }
 
     suspend fun updateMinSleepDuration(minutes: Int) {
-        context.dataStore.edit { it[Keys.MIN_SLEEP_MINUTES] = minutes }
+        dataStore.edit { it[Keys.MIN_SLEEP_MINUTES] = minutes }
     }
 
     suspend fun updateDailyReelsCap(cap: Int) {
-        context.dataStore.edit { it[Keys.DAILY_REELS_CAP] = cap }
+        dataStore.edit { it[Keys.DAILY_REELS_CAP] = cap }
     }
 
     suspend fun setBlockingEnabled(enabled: Boolean) {
-        context.dataStore.edit { it[Keys.BLOCKING_ENABLED] = enabled }
+        dataStore.edit { it[Keys.BLOCKING_ENABLED] = enabled }
     }
 
     suspend fun setStrictMode(enabled: Boolean) {
-        context.dataStore.edit { it[Keys.STRICT_MODE_APP_BLOCKING] = enabled }
+        dataStore.edit { it[Keys.STRICT_MODE_APP_BLOCKING] = enabled }
+    }
+
+    val commitmentStateFlow: Flow<CommitmentState> = dataStore.data.map { prefs ->
+        val pledge = prefs[Keys.COMMITMENT_PLEDGE] ?: ""
+        val enabled = (prefs[Keys.COMMITMENT_MODE_ENABLED] ?: false) && PledgeValidator.isValidPledge(pledge)
+        CommitmentState(
+            enabled = enabled,
+            pledge = pledge
+        )
+    }
+
+    suspend fun enableCommitmentMode(pledge: String): Boolean {
+        if (!PledgeValidator.isValidPledge(pledge)) return false
+        val sanitized = PledgeValidator.sanitizeForStorage(pledge)
+        dataStore.edit {
+            it[Keys.COMMITMENT_MODE_ENABLED] = true
+            it[Keys.COMMITMENT_PLEDGE] = sanitized
+        }
+        return true
+    }
+
+    suspend fun disableCommitmentMode() {
+        dataStore.edit {
+            it[Keys.COMMITMENT_MODE_ENABLED] = false
+            it.remove(Keys.COMMITMENT_PLEDGE)
+        }
     }
 
     suspend fun clearAll() {
-        context.dataStore.edit { it.clear() }
+        dataStore.edit { it.clear() }
     }
 }

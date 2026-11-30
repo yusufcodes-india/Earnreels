@@ -3,9 +3,10 @@ package com.earnreels.app.ui.components
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.DateRange
-import androidx.compose.material.icons.rounded.Home
-import androidx.compose.material.icons.rounded.Star
+import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.DateRange
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.Star
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -18,14 +19,14 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import com.earnreels.app.ui.theme.BorderSubtle
 import com.earnreels.app.ui.theme.CardSurface
-import com.earnreels.app.ui.theme.CharcoalBackground
-import com.earnreels.app.ui.theme.LimeAccent
+import com.earnreels.app.ui.theme.ProgressAccent
 import com.earnreels.app.ui.theme.TextSecondary
 
 enum class NavTab(val title: String, val icon: ImageVector) {
-    TODAY("Today", Icons.Rounded.Home),
-    REWARDS("Rewards", Icons.Rounded.Star),
-    HISTORY("History", Icons.Rounded.DateRange)
+    TODAY("Today", Icons.Outlined.Home),
+    REWARDS("Rewards", Icons.Outlined.Star),
+    HISTORY("History", Icons.Outlined.DateRange),
+    GOALS("Goals", Icons.Outlined.CheckCircle)
 }
 
 @Composable
@@ -59,9 +60,9 @@ fun BottomNavBar(
                     )
                 },
                 colors = NavigationBarItemDefaults.colors(
-                    selectedIconColor = CharcoalBackground,
-                    selectedTextColor = LimeAccent,
-                    indicatorColor = LimeAccent,
+                    selectedIconColor = ProgressAccent,
+                    selectedTextColor = ProgressAccent,
+                    indicatorColor = ProgressAccent.copy(alpha = 0.12f),
                     unselectedIconColor = TextSecondary,
                     unselectedTextColor = TextSecondary
                 )

@@ -18,6 +18,7 @@ class CalculateStreakUseCase {
         val today = LocalDate.parse(currentDateStr)
 
         return when {
+            today.isBefore(lastDate) -> currentStreak // Clock/timezone moved backward; do not corrupt streak
             lastDate.isEqual(today) -> currentStreak // Same day, no streak change
             lastDate.plusDays(1).isEqual(today) -> currentStreak + 1 // Consecutive day
             else -> 1 // Broken streak, restart from 1

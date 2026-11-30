@@ -8,3 +8,8 @@ import kotlinx.serialization.Serializable
 @Serializable data object HistoryNavKey : NavKey
 @Serializable data object FocusNavKey : NavKey
 @Serializable data object SettingsNavKey : NavKey
+@Serializable data object AboutNavKey : NavKey
+@Serializable data object CommitmentEnableNavKey : NavKey
+@Serializable data class CommitmentDisableNavKey(val proceedToUninstall: Boolean = false) : NavKey
+@Serializable data object GoalsNavKey : NavKey
+@Serializable data object GoalsAddNavKey : NavKey

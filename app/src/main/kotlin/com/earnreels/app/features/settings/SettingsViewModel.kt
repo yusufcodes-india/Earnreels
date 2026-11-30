@@ -4,16 +4,19 @@ import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.earnreels.app.data.local.EarnReelsDatabase
+import com.earnreels.app.data.preferences.CommitmentState
 import com.earnreels.app.data.preferences.UserPreferences
 import com.earnreels.app.domain.model.AppSettings
 import com.earnreels.app.health.HealthConnectManager
 import com.earnreels.app.health.HealthConnectStatus
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class SettingsViewModel(
     private val preferences: UserPreferences,
@@ -23,6 +26,9 @@ class SettingsViewModel(
 
     val settings: StateFlow<AppSettings> = preferences.appSettingsFlow
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), AppSettings())
+
+    val commitmentState: StateFlow<CommitmentState> = preferences.commitmentStateFlow
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), CommitmentState())
 
     private val _healthConnectStatus = MutableStateFlow(healthConnectManager.checkAvailability())
     val healthConnectStatus: StateFlow<HealthConnectStatus> = _healthConnectStatus.asStateFlow()
@@ -76,9 +82,23 @@ class SettingsViewModel(
         }
     }
 
+    fun enableCommitmentMode(pledge: String) {
+        viewModelScope.launch {
+            preferences.enableCommitmentMode(pledge)
+        }
+    }
+
+    fun disableCommitmentMode() {
+        viewModelScope.launch {
+            preferences.disableCommitmentMode()
+        }
+    }
+
     fun resetAllData() {
         viewModelScope.launch {
-            db.clearAllTables()
+            withContext(Dispatchers.IO) {
+                db.clearAllTables()
+            }
             preferences.clearAll()
         }
     }

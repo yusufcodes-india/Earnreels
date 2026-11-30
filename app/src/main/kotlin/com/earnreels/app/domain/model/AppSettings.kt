@@ -1,5 +1,7 @@
 package com.earnreels.app.domain.model
 
+import java.util.Locale
+
 data class AppSettings(
     val dailyStepGoal: Int = 8000,
     val targetBedtimeHour: Int = 23,
@@ -17,7 +19,7 @@ data class AppSettings(
                 targetBedtimeHour > 12 -> targetBedtimeHour - 12
                 else -> targetBedtimeHour
             }
-            val displayMinute = String.format("%02d", targetBedtimeMinute)
+            val displayMinute = String.format(Locale.getDefault(), "%02d", targetBedtimeMinute)
             return "$displayHour:$displayMinute $period"
         }
 
