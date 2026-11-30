@@ -17,8 +17,8 @@
 | Phase 3: Database & Data Integrity | PASS (JVM) / NOT RUN (AndroidTest) | Enabled Room `exportSchema = true` (exported `2.json`), added `MIGRATION_1_2` (`study_goals`), added DataStore `ReplaceFileCorruptionHandler`, moved `db.clearAllTables()` to `Dispatchers.IO`, and added `DataIntegrityTest` (2 tests). In-memory Room migration/DAO `androidTest` NOT RUN (no device/emulator). |
 | Phase 4: Instrumented & UI Tests | NOT RUN | No physical device or emulator attached (`adb devices` empty). Manual test checklist included below. |
 | Phase 5: Focus Timer & Foreground Service | PASS (Audit) / NOT RUN (Device) | Verified `specialUse` FGS manifest declaration + `SystemClock.elapsedRealtime()` monotonic countdown. Fixed critical race in `FocusTimerService` where `stopSelf()` canceled the `completeUseCase` DB write in `onDestroy()`, guarded `pause`/`resume` state transitions, deduplicated countdown loop, and reset stale `_statusFlow` on service destroy. |
-| Phase 6: Health Connect | PENDING | — |
-| Phase 7: Accessibility Blocker & Overlay | PENDING | — |
+| Phase 6: Health Connect | PASS (Audit) / NOT RUN (Device) | Confirmed only `READ_STEPS` and `READ_SLEEP` requested; `aggregate()` prevents step double-counting. Fixed crash risk in `hasAllPermissions()` and fixed `readLastNightSleepSession()` picking short naps over main overnight sleep. |
+| Phase 7: Accessibility Blocker & Overlay | PASS (Audit) / NOT RUN (Device) | Confirmed `accessibility_service_config.xml` restricts events to Instagram/YouTube only; no screen text/keystrokes stored or logged. Removed unused `SYSTEM_ALERT_WINDOW` permission; added `triggerLock` + `SystemClock.elapsedRealtime()` cooldown, `MAX_NODE_DEPTH` recursion guard, safe `recycleNodeCompat`, and scrollable `BlockerActivity`. |
 | Phase 8: Performance, Battery & Stability | PENDING | — |
 | Phase 9: Security & Privacy | PENDING | — |
 | Phase 10: Accessibility & UX Quality | PENDING | — |

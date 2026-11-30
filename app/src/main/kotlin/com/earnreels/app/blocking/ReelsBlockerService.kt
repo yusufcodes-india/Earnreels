@@ -2,6 +2,8 @@ package com.earnreels.app.blocking
 
 import android.accessibilityservice.AccessibilityService
 import android.content.Intent
+import android.os.Build
+import android.os.SystemClock
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import com.earnreels.app.data.local.EarnReelsDatabase
@@ -26,8 +28,11 @@ class ReelsBlockerService : AccessibilityService() {
     private lateinit var rewardsRepo: RewardsRepository
     private lateinit var preferences: UserPreferences
 
+    @Volatile
     private var isCurrentlyOnReelsOrShorts = false
-    private var lastBlockTriggerTime = 0L
+    @Volatile
+    private var lastBlockTriggerElapsed = 0L
+    private val triggerLock = Any()
 
     override fun onCreate() {
         super.onCreate()
@@ -88,22 +93,30 @@ class ReelsBlockerService : AccessibilityService() {
         val pkg = event.packageName?.toString() ?: ""
 
         return try {
-            val isMatch = if (pkg == INSTAGRAM_PACKAGE) {
-                findTextOrDescription(rootNode, listOf("reels", "reel", "watch reels", "audio for this reel", "clips_viewer"))
-            } else if (pkg == YOUTUBE_PACKAGE) {
-                findTextOrDescription(rootNode, listOf("shorts", "youtube shorts", "remix this video", "shorts_container", "reel_recycler"))
-            } else {
-                false
+            when (pkg) {
+                INSTAGRAM_PACKAGE -> findTextOrDescription(
+                    rootNode,
+                    listOf("reels", "reel", "watch reels", "audio for this reel", "clips_viewer")
+                )
+                YOUTUBE_PACKAGE -> findTextOrDescription(
+                    rootNode,
+                    listOf("shorts", "youtube shorts", "remix this video", "shorts_container", "reel_recycler")
+                )
+                else -> false
             }
-            rootNode.recycle()
-            isMatch
-        } catch (e: Exception) {
+        } catch (_: Exception) {
             false
+        } finally {
+            recycleNodeCompat(rootNode)
         }
     }
 
-    private fun findTextOrDescription(node: AccessibilityNodeInfo?, keywords: List<String>): Boolean {
-        if (node == null) return false
+    private fun findTextOrDescription(
+        node: AccessibilityNodeInfo?,
+        keywords: List<String>,
+        depth: Int = 0
+    ): Boolean {
+        if (node == null || depth > MAX_NODE_DEPTH) return false
 
         val text = node.text?.toString()?.lowercase()
         val desc = node.contentDescription?.toString()?.lowercase()
@@ -117,8 +130,11 @@ class ReelsBlockerService : AccessibilityService() {
 
         for (i in 0 until node.childCount) {
             val child = node.getChild(i) ?: continue
-            val found = findTextOrDescription(child, keywords)
-            child.recycle()
+            val found = try {
+                findTextOrDescription(child, keywords, depth + 1)
+            } finally {
+                recycleNodeCompat(child)
+            }
             if (found) {
                 return true
             }
@@ -126,13 +142,25 @@ class ReelsBlockerService : AccessibilityService() {
         return false
     }
 
-    private fun triggerBlocker() {
-        val now = System.currentTimeMillis()
-        if (now - lastBlockTriggerTime < 2000L) {
-            // Cooldown active to prevent infinite loop or OS event flooding
-            return
+    @Suppress("DEPRECATION")
+    private fun recycleNodeCompat(node: AccessibilityNodeInfo) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+            try {
+                node.recycle()
+            } catch (_: Exception) {
+            }
         }
-        lastBlockTriggerTime = now
+    }
+
+    private fun triggerBlocker() {
+        synchronized(triggerLock) {
+            val now = SystemClock.elapsedRealtime()
+            if (now - lastBlockTriggerElapsed < BLOCK_COOLDOWN_MS) {
+                // Monotonic cooldown active to prevent infinite loop or OS event flooding
+                return
+            }
+            lastBlockTriggerElapsed = now
+        }
 
         stopWatchTicker()
         // Take user back safely
@@ -141,7 +169,10 @@ class ReelsBlockerService : AccessibilityService() {
         val intent = Intent(this, BlockerActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
         }
-        startActivity(intent)
+        try {
+            startActivity(intent)
+        } catch (_: Exception) {
+        }
     }
 
     private fun startWatchTicker(date: String) {
@@ -184,5 +215,7 @@ class ReelsBlockerService : AccessibilityService() {
     companion object {
         const val INSTAGRAM_PACKAGE = "com.instagram.android"
         const val YOUTUBE_PACKAGE = "com.google.android.youtube"
+        private const val BLOCK_COOLDOWN_MS = 2000L
+        private const val MAX_NODE_DEPTH = 25
     }
 }
