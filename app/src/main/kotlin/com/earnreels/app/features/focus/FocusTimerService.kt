@@ -43,13 +43,11 @@ class FocusTimerService : Service() {
     private val serviceScope = CoroutineScope(Dispatchers.Main + SupervisorJob() + exceptionHandler)
     private var timerJob: Job? = null
 
+    private val controller = FocusTimerController { SystemClock.elapsedRealtime() }
     private var durationMinutes = 25
-    private var totalSeconds = 25 * 60
-    private var remainingSeconds = totalSeconds
     private var sessionId: Long = 0
     private var linkedGoalId: Long = 0
     private var linkedGoalTitle: String? = null
-    private var targetEndTimeRealtime: Long = 0L
 
     override fun onCreate() {
         super.onCreate()
@@ -64,8 +62,7 @@ class FocusTimerService : Service() {
                 linkedGoalId = intent.getLongExtra(EXTRA_LINKED_GOAL_ID, 0)
                 linkedGoalTitle = intent.getStringExtra(EXTRA_LINKED_GOAL_TITLE)
 
-                totalSeconds = durationMinutes * 60
-                remainingSeconds = totalSeconds
+                controller.start(durationMinutes)
                 startCountdown()
             }
             ACTION_PAUSE -> pauseCountdown()
@@ -77,39 +74,35 @@ class FocusTimerService : Service() {
 
     private fun startCountdown() {
         timerJob?.cancel()
-        targetEndTimeRealtime = SystemClock.elapsedRealtime() + remainingSeconds * 1000L
-        _statusFlow.value = TimerStatus.RUNNING
-        _remainingSecondsFlow.value = remainingSeconds
-        _totalSecondsFlow.value = totalSeconds
+        _statusFlow.value = controller.status
+        _remainingSecondsFlow.value = controller.remainingSeconds
+        _totalSecondsFlow.value = controller.totalSeconds
         _activeGoalTitleFlow.value = linkedGoalTitle
 
         val notification = FocusNotificationHelper.buildNotification(
-            this, remainingSeconds, totalSeconds, isPaused = false
+            this, controller.remainingSeconds, controller.totalSeconds, isPaused = false
         )
         startForeground(FocusNotificationHelper.NOTIFICATION_ID, notification)
         runCountdownLoop()
     }
 
     private fun pauseCountdown() {
-        if (_statusFlow.value != TimerStatus.RUNNING) return
+        if (!controller.pause()) return
         timerJob?.cancel()
-        val now = SystemClock.elapsedRealtime()
-        remainingSeconds = ((targetEndTimeRealtime - now + 999) / 1000).toInt().coerceAtLeast(0)
-        _remainingSecondsFlow.value = remainingSeconds
-        _statusFlow.value = TimerStatus.PAUSED
+        _remainingSecondsFlow.value = controller.remainingSeconds
+        _statusFlow.value = controller.status
         val notification = FocusNotificationHelper.buildNotification(
-            this, remainingSeconds, totalSeconds, isPaused = true
+            this, controller.remainingSeconds, controller.totalSeconds, isPaused = true
         )
         updateNotification(notification)
     }
 
     private fun resumeCountdown() {
-        if (_statusFlow.value != TimerStatus.PAUSED || remainingSeconds <= 0) return
+        if (!controller.resume()) return
         timerJob?.cancel()
-        _statusFlow.value = TimerStatus.RUNNING
-        targetEndTimeRealtime = SystemClock.elapsedRealtime() + remainingSeconds * 1000L
+        _statusFlow.value = controller.status
         val notification = FocusNotificationHelper.buildNotification(
-            this, remainingSeconds, totalSeconds, isPaused = false
+            this, controller.remainingSeconds, controller.totalSeconds, isPaused = false
         )
         updateNotification(notification)
         runCountdownLoop()
@@ -118,23 +111,26 @@ class FocusTimerService : Service() {
     private fun runCountdownLoop() {
         val notificationManager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         timerJob = serviceScope.launch {
-            while (remainingSeconds > 0) {
+            while (controller.remainingSeconds > 0) {
                 delay(1000L)
-                val now = SystemClock.elapsedRealtime()
-                remainingSeconds = ((targetEndTimeRealtime - now + 999) / 1000).toInt().coerceAtLeast(0)
-                _remainingSecondsFlow.value = remainingSeconds
+                val remaining = controller.tick()
+                _remainingSecondsFlow.value = remaining
 
                 val updatedNotification = FocusNotificationHelper.buildNotification(
-                    this@FocusTimerService, remainingSeconds, totalSeconds, isPaused = false
+                    this@FocusTimerService, remaining, controller.totalSeconds, isPaused = false
                 )
                 notificationManager.notify(FocusNotificationHelper.NOTIFICATION_ID, updatedNotification)
             }
 
             // Persist reward BEFORE stopping the service so onDestroy() cannot cancel the DB write.
-            completeSessionSafely()
-            _statusFlow.value = TimerStatus.COMPLETED
-            stopForeground(STOP_FOREGROUND_REMOVE)
-            stopSelf()
+            controller.finishAndStop(
+                persistCompletion = { completeSessionSafely() },
+                onStopService = {
+                    _statusFlow.value = controller.status
+                    stopForeground(STOP_FOREGROUND_REMOVE)
+                    stopSelf()
+                }
+            )
         }
     }
 
@@ -145,9 +141,9 @@ class FocusTimerService : Service() {
 
     private fun cancelCountdown() {
         timerJob?.cancel()
-        _statusFlow.value = TimerStatus.IDLE
-        remainingSeconds = totalSeconds
-        _remainingSecondsFlow.value = totalSeconds
+        controller.cancel()
+        _statusFlow.value = controller.status
+        _remainingSecondsFlow.value = controller.remainingSeconds
         _activeGoalTitleFlow.value = null
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()
@@ -170,9 +166,8 @@ class FocusTimerService : Service() {
     override fun onDestroy() {
         super.onDestroy()
         timerJob?.cancel()
-        if (_statusFlow.value == TimerStatus.RUNNING || _statusFlow.value == TimerStatus.PAUSED) {
-            _statusFlow.value = TimerStatus.IDLE
-        }
+        controller.onServiceDestroyed()
+        _statusFlow.value = controller.status
         serviceScope.cancel()
     }
 

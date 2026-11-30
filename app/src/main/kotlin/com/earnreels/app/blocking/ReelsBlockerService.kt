@@ -34,9 +34,7 @@ class ReelsBlockerService : AccessibilityService() {
 
     @Volatile
     private var isCurrentlyOnReelsOrShorts = false
-    @Volatile
-    private var lastBlockTriggerElapsed = 0L
-    private val triggerLock = Any()
+    private val blockerGuard = BlockerGuard()
 
     override fun onCreate() {
         super.onCreate()
@@ -120,7 +118,7 @@ class ReelsBlockerService : AccessibilityService() {
         keywords: List<String>,
         depth: Int = 0
     ): Boolean {
-        if (node == null || depth > MAX_NODE_DEPTH) return false
+        if (node == null || !blockerGuard.isDepthAllowed(depth)) return false
 
         val text = node.text?.toString()?.lowercase()
         val desc = node.contentDescription?.toString()?.lowercase()
@@ -157,13 +155,9 @@ class ReelsBlockerService : AccessibilityService() {
     }
 
     private fun triggerBlocker() {
-        synchronized(triggerLock) {
-            val now = SystemClock.elapsedRealtime()
-            if (now - lastBlockTriggerElapsed < BLOCK_COOLDOWN_MS) {
-                // Monotonic cooldown active to prevent infinite loop or OS event flooding
-                return
-            }
-            lastBlockTriggerElapsed = now
+        if (!blockerGuard.tryAcquireTrigger(SystemClock.elapsedRealtime())) {
+            // Monotonic cooldown active to prevent infinite loop or OS event flooding
+            return
         }
 
         stopWatchTicker()
@@ -219,7 +213,5 @@ class ReelsBlockerService : AccessibilityService() {
     companion object {
         const val INSTAGRAM_PACKAGE = "com.instagram.android"
         const val YOUTUBE_PACKAGE = "com.google.android.youtube"
-        private const val BLOCK_COOLDOWN_MS = 2000L
-        private const val MAX_NODE_DEPTH = 25
     }
 }
