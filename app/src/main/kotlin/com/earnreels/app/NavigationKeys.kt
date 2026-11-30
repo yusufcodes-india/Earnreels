@@ -8,3 +8,5 @@ import kotlinx.serialization.Serializable
 @Serializable data object HistoryNavKey : NavKey
 @Serializable data object FocusNavKey : NavKey
 @Serializable data object SettingsNavKey : NavKey
+@Serializable data object GoalsNavKey : NavKey
+@Serializable data object GoalsAddNavKey : NavKey

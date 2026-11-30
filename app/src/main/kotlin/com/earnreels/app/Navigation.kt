@@ -17,8 +17,10 @@ import com.earnreels.app.features.focus.FocusScreen
 import com.earnreels.app.features.focus.FocusViewModel
 import com.earnreels.app.features.history.HistoryScreen
 import com.earnreels.app.features.history.HistoryViewModel
-import com.earnreels.app.features.rewards.RewardsScreen
+import com.earnreels.app.features.goals.GoalListScreen
+import com.earnreels.app.features.goals.AddGoalScreen
 import com.earnreels.app.features.rewards.RewardsViewModel
+import com.earnreels.app.features.rewards.RewardsScreen
 import com.earnreels.app.features.settings.SettingsScreen
 import com.earnreels.app.features.settings.SettingsViewModel
 import com.earnreels.app.features.today.TodayScreen
@@ -48,6 +50,28 @@ fun MainNavigation() {
         backStack = backStack,
         onBack = { backStack.removeLastOrNull() },
         entryProvider = entryProvider {
+            // --- Goals feature ---
+            entry<GoalsNavKey> {
+                val db = EarnReelsDatabase.getInstance(context)
+                val goalRepo = com.earnreels.app.data.repository.StudyGoalRepository(db.studyGoalDao())
+                val goalListViewModel = com.earnreels.app.features.goals.GoalListViewModel(goalRepo)
+                GoalListScreen(
+                    viewModel = goalListViewModel,
+                    onAddGoal = { backStack.add(GoalsAddNavKey) },
+                    onNavigateBack = { backStack.removeLastOrNull() }
+                )
+            }
+            entry<GoalsAddNavKey> {
+                val db = EarnReelsDatabase.getInstance(context)
+                val goalRepo = com.earnreels.app.data.repository.StudyGoalRepository(db.studyGoalDao())
+                val addGoalViewModel = com.earnreels.app.features.goals.AddGoalViewModel(goalRepo)
+                AddGoalScreen(
+                    viewModel = addGoalViewModel,
+                    onGoalAdded = { backStack.removeLastOrNull() },
+                    onCancel = { backStack.removeLastOrNull() }
+                )
+            }
+            // --- Main app screens ---
             entry<TodayNavKey> {
                 TodayScreen(
                     viewModel = todayViewModel,
@@ -58,16 +82,16 @@ fun MainNavigation() {
                             NavTab.TODAY -> {}
                             NavTab.REWARDS -> backStack.add(RewardsNavKey)
                             NavTab.HISTORY -> backStack.add(HistoryNavKey)
+                            NavTab.GOALS -> backStack.add(GoalsNavKey)
                         }
                     },
                     modifier = Modifier.fillMaxSize().safeDrawingPadding()
                 )
             }
-
             entry<RewardsNavKey> {
                 RewardsScreen(
                     viewModel = rewardsViewModel,
-                    onSelectTab = { tab ->
+                    onSelectTab = { tab: NavTab ->
                         when (tab) {
                             NavTab.TODAY -> backStack.removeLastOrNull()
                             NavTab.REWARDS -> {}
@@ -75,12 +99,12 @@ fun MainNavigation() {
                                 backStack.removeLastOrNull()
                                 backStack.add(HistoryNavKey)
                             }
+                            NavTab.GOALS -> backStack.add(GoalsNavKey)
                         }
                     },
                     modifier = Modifier.fillMaxSize().safeDrawingPadding()
                 )
             }
-
             entry<HistoryNavKey> {
                 HistoryScreen(
                     viewModel = historyViewModel,
@@ -92,12 +116,12 @@ fun MainNavigation() {
                                 backStack.add(RewardsNavKey)
                             }
                             NavTab.HISTORY -> {}
+                            NavTab.GOALS -> backStack.add(GoalsNavKey)
                         }
                     },
                     modifier = Modifier.fillMaxSize().safeDrawingPadding()
                 )
             }
-
             entry<FocusNavKey> {
                 FocusScreen(
                     viewModel = focusViewModel,
@@ -105,7 +129,6 @@ fun MainNavigation() {
                     modifier = Modifier.fillMaxSize().safeDrawingPadding()
                 )
             }
-
             entry<SettingsNavKey> {
                 SettingsScreen(
                     viewModel = settingsViewModel,

@@ -42,6 +42,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.health.connect.client.PermissionController
+import com.earnreels.app.health.HealthConnectManager
 import com.earnreels.app.health.HealthConnectStatus
 import com.earnreels.app.ui.theme.BorderSubtle
 import com.earnreels.app.ui.theme.CardShape
@@ -67,6 +70,12 @@ fun SettingsScreen(
     var showResetDialog by remember { mutableStateOf(false) }
     var showAccessibilityDisclosure by remember { mutableStateOf(false) }
     var showHealthDisclosure by remember { mutableStateOf(false) }
+
+    val healthConnectLauncher = rememberLauncherForActivityResult(
+        contract = PermissionController.createRequestPermissionResultContract()
+    ) {
+        viewModel.checkHealthPermissions()
+    }
 
     Column(
         modifier = modifier
@@ -494,7 +503,19 @@ fun SettingsScreen(
                 TextButton(
                     onClick = {
                         showHealthDisclosure = false
-                        viewModel.checkHealthPermissions()
+                        if (healthConnectStatus == HealthConnectStatus.AVAILABLE) {
+                            val healthManager = HealthConnectManager(context)
+                            healthConnectLauncher.launch(healthManager.permissions)
+                        } else if (healthConnectStatus == HealthConnectStatus.NOT_INSTALLED) {
+                            val intent = Intent(Intent.ACTION_VIEW).apply {
+                                data = android.net.Uri.parse("https://play.google.com/store/apps/details?id=com.google.android.apps.healthdata")
+                            }
+                            try {
+                                context.startActivity(intent)
+                            } catch (_: Exception) {}
+                        } else {
+                            viewModel.checkHealthPermissions()
+                        }
                     }
                 ) {
                     Text("Manage Permissions", color = LimeAccent)
