@@ -51,11 +51,8 @@ class HealthConnectManager(private val context: Context) {
 
     suspend fun hasAllPermissions(): Boolean {
         val client = healthConnectClient ?: return false
-        return try {
-            val granted = client.permissionController.getGrantedPermissions()
-            granted.containsAll(permissions)
-        } catch (_: Exception) {
-            false
+        return SleepSessionSelector.checkPermissionsSafely(permissions) {
+            client.permissionController.getGrantedPermissions()
         }
     }
 
@@ -98,17 +95,14 @@ class HealthConnectManager(private val context: Context) {
                     timeRangeFilter = TimeRangeFilter.between(windowStart, windowEnd)
                 )
             )
-            // Prefer the longest sleep session in the window so a brief nap does not override main sleep.
-            val mainSleep = response.records.maxByOrNull {
-                ChronoUnit.MINUTES.between(it.startTime, it.endTime).coerceAtLeast(0)
-            } ?: return null
-            val durationMinutes = ChronoUnit.MINUTES.between(mainSleep.startTime, mainSleep.endTime)
-
-            SleepSessionResult(
-                startTime = mainSleep.startTime,
-                endTime = mainSleep.endTime,
-                durationMinutes = durationMinutes.coerceAtLeast(0)
-            )
+            val sessions = response.records.map { record ->
+                SleepSessionResult(
+                    startTime = record.startTime,
+                    endTime = record.endTime,
+                    durationMinutes = ChronoUnit.MINUTES.between(record.startTime, record.endTime).coerceAtLeast(0)
+                )
+            }
+            SleepSessionSelector.selectMainSleep(sessions)
         } catch (e: Exception) {
             null
         }
