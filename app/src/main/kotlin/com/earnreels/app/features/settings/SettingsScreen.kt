@@ -60,10 +60,10 @@ import com.earnreels.app.ui.theme.TextSecondary
 fun SettingsScreen(
     viewModel: SettingsViewModel,
     onBack: () -> Unit,
+    modifier: Modifier = Modifier,
     onOpenAbout: () -> Unit = {},
     onEnableCommitment: () -> Unit = {},
-    onDisableCommitment: () -> Unit = {},
-    modifier: Modifier = Modifier
+    onDisableCommitment: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val settings by viewModel.settings.collectAsStateWithLifecycle()
@@ -589,12 +589,10 @@ fun SettingsScreen(
                             val healthManager = HealthConnectManager(context)
                             healthConnectLauncher.launch(healthManager.permissions)
                         } else if (healthConnectStatus == HealthConnectStatus.NOT_INSTALLED) {
-                            val intent = Intent(Intent.ACTION_VIEW).apply {
-                                data = android.net.Uri.parse("https://play.google.com/store/apps/details?id=com.google.android.apps.healthdata")
-                            }
-                            try {
-                                context.startActivity(intent)
-                            } catch (_: Exception) {}
+                            com.earnreels.app.config.ExternalIntentHelper.openExternalUrl(
+                                context,
+                                "https://play.google.com/store/apps/details?id=com.google.android.apps.healthdata"
+                            )
                         } else {
                             viewModel.checkHealthPermissions()
                         }

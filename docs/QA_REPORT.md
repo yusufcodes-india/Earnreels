@@ -1,0 +1,80 @@
+# EarnReels QA & Release-Readiness Report
+
+**Branch:** `chore/qa-hardening`  
+**Audit Date:** 2026-11-30  
+**Scope:** Full quality-hardening, reliability, security, privacy, and Play Store release-readiness audit.
+
+---
+
+## 1. Summary Table
+
+| Phase / Area | Result | Evidence |
+|---|---|---|
+| Phase 0: Baseline (`./gradlew clean test lintDebug assembleDebug`) | PASS | 10 suites / 42 unit tests passed (0 failed, 0 skipped); `lintDebug` 0 errors, 38 warnings; `assembleDebug` succeeded. |
+| Phase 0: Connected / Instrumented Tests | NOT RUN | `adb devices` returned no attached device or emulator. |
+| Phase 1: Static Analysis & Release Build (R8) | PASS | `lintDebug` 0 errors, 23 warnings (down from 38; remaining 23 are dependency version/target/backup-unused notices); `assembleRelease` with R8 + resource shrinking succeeded; 0 secrets found in source or Git history. |
+| Phase 2: Core Logic Unit Tests | PENDING | — |
+| Phase 3: Database & Data Integrity | PENDING | — |
+| Phase 4: Instrumented & UI Tests | PENDING | — |
+| Phase 5: Focus Timer & Foreground Service | PENDING | — |
+| Phase 6: Health Connect | PENDING | — |
+| Phase 7: Accessibility Blocker & Overlay | PENDING | — |
+| Phase 8: Performance, Battery & Stability | PENDING | — |
+| Phase 9: Security & Privacy | PENDING | — |
+| Phase 10: Accessibility & UX Quality | PENDING | — |
+| Phase 11: Compatibility Matrix | PENDING | — |
+| Phase 12: Play Release Readiness | PENDING | — |
+| Phase 13: Regression Safety & CI | PENDING | — |
+
+---
+
+## 2. Phase 0 Baseline Details
+
+### Project & Build Configuration
+- **Namespace / Application ID:** `com.earnreels.app`
+- **SDK Levels:** `compileSdk = 36`, `targetSdk = 36`, `minSdk = 29`
+- **Version:** `versionCode = 1`, `versionName = "1.0"`
+- **Release BuildType:** `isMinifyEnabled = false` (R8 minification and resource shrinking disabled; `app/proguard-rules.pro` missing)
+- **Network & Tracking:** No `android.permission.INTERNET` in `AndroidManifest.xml`; no analytics, ads, or tracking SDKs in `app/build.gradle.kts`.
+- **Backup Config:** `android:allowBackup="true"` in `AndroidManifest.xml`, with `backup_rules.xml` and `data_extraction_rules.xml` unconfigured and not referenced.
+
+### Baseline Command Results
+- Command: `./gradlew clean test lintDebug assembleDebug`
+- **Unit Tests:** 10 test suites, 42 tests, 0 skipped, 0 failures, 0 errors:
+  - `DuplicateRewardPreventionTest`: 3
+  - `RewardsRepositoryTest`: 5
+  - `StreakCalculationMissedDaysTest`: 4
+  - `StudyGoalRepositoryTest`: 4
+  - `CalculateRewardUseCaseTest`: 4
+  - `CalculateStreakUseCaseTest`: 5
+  - `ResetDailyAllowanceUseCaseTest`: 2
+  - `CommitmentModeTest`: 10
+  - `CompleteFocusSessionUseCaseTest`: 3
+  - `FocusTimerCancellationTest`: 2
+- **Lint (`lintDebug`):** 0 errors, 38 warnings (`GradleDependency` ×12, `NewerVersionAvailable` ×5, `ModifierParameter` ×5, `UseKtx` ×4, `UnusedResources` ×3, `ObsoleteSdkInt` ×3, `DefaultLocale` ×3, `AndroidGradlePluginVersion` ×2, `OldTargetApi` ×1).
+- **Build (`assembleDebug`):** `BUILD SUCCESSFUL`.
+- **Device/Emulator (`adb devices`):** None attached (`connectedDebugAndroidTest` NOT RUN).
+
+---
+
+## 3. Defects Found & Fixes
+
+*(To be populated during Phases 1–10)*
+
+---
+
+## 4. Remaining Known Limitations
+
+*(To be populated during audit)*
+
+---
+
+## 5. Manual Test Checklist (Real Phone)
+
+*(To be populated during Phases 4–11)*
+
+---
+
+## 6. Go / No-Go Release Recommendation
+
+*(To be determined after all phases complete)*

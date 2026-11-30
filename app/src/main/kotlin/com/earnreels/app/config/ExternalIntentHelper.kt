@@ -4,8 +4,8 @@ import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.net.Uri
 import androidx.core.content.pm.PackageInfoCompat
+import androidx.core.net.toUri
 
 data class AppVersionInfo(
     val versionName: String,
@@ -15,7 +15,7 @@ data class AppVersionInfo(
 object ExternalIntentHelper {
 
     fun createBrowserIntent(url: String): Intent {
-        return Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply {
+        return Intent(Intent.ACTION_VIEW, url.toUri()).apply {
             addCategory(Intent.CATEGORY_BROWSABLE)
         }
     }
@@ -32,7 +32,7 @@ object ExternalIntentHelper {
     }
 
     fun createUninstallIntent(packageName: String): Intent {
-        return Intent(Intent.ACTION_DELETE, Uri.parse("package:$packageName"))
+        return Intent(Intent.ACTION_DELETE, "package:$packageName".toUri())
     }
 
     fun openAppUninstall(context: Context): Boolean {

@@ -66,12 +66,13 @@ import com.earnreels.app.ui.theme.PrimaryText
 import com.earnreels.app.ui.theme.ProgressAccent
 import com.earnreels.app.ui.theme.SecondaryText
 import com.earnreels.app.ui.theme.Spacing
+import java.util.Locale
 
 @Composable
 fun FocusScreen(
     viewModel: FocusViewModel,
-    onBack: () -> Unit = {},
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onBack: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val selectedDuration by viewModel.selectedDuration.collectAsStateWithLifecycle()
@@ -114,20 +115,20 @@ fun FocusTimerContent(
     remainingSeconds: Int,
     totalSeconds: Int,
     todayCompletedMinutes: Int,
-    goalTitle: String? = null,
-    studyGoals: List<StudyGoal> = emptyList(),
-    isAddGoalDialogOpen: Boolean = false,
     onSelectDuration: (Int) -> Unit,
     onStart: () -> Unit,
     onPause: () -> Unit,
     onResume: () -> Unit,
     onCancel: () -> Unit,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+    goalTitle: String? = null,
+    studyGoals: List<StudyGoal> = emptyList(),
+    isAddGoalDialogOpen: Boolean = false,
     onSelectGoal: (Long?, String?) -> Unit = { _, _ -> },
     onOpenAddGoalDialog: () -> Unit = {},
     onCloseAddGoalDialog: () -> Unit = {},
-    onAddGoal: (String, Int, StudyGoalCategory) -> Unit = { _, _, _ -> },
-    onBack: () -> Unit,
-    modifier: Modifier = Modifier
+    onAddGoal: (String, Int, StudyGoalCategory) -> Unit = { _, _, _ -> }
 ) {
     val isRunning = status == TimerStatus.RUNNING
     val isPaused = status == TimerStatus.PAUSED
@@ -222,7 +223,7 @@ fun FocusTimerContent(
                 val minutes = currentRemaining / 60
                 val seconds = currentRemaining % 60
                 Text(
-                    text = String.format("%02d:%02d", minutes, seconds),
+                    text = String.format(Locale.ROOT, "%02d:%02d", minutes, seconds),
                     style = MaterialTheme.typography.displayLarge,
                     color = PrimaryText
                 )

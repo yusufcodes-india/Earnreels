@@ -32,8 +32,8 @@ import com.earnreels.app.ui.theme.Spacing
 @Composable
 fun ReelsWalletRing(
     remainingMinutes: Int,
-    maxMinutes: Int = 30,
     modifier: Modifier = Modifier,
+    maxMinutes: Int = 30,
     size: Dp = 230.dp,
     strokeWidth: Dp = 7.dp
 ) {
