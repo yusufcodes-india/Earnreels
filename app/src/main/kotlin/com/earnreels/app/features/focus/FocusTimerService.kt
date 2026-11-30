@@ -1,5 +1,6 @@
 package com.earnreels.app.features.focus
 
+import android.app.NotificationManager
 import android.app.Service
 import android.content.Context
 import android.content.Intent
@@ -22,6 +23,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 enum class TimerStatus {
     IDLE,
@@ -79,29 +81,11 @@ class FocusTimerService : Service() {
             this, remainingSeconds, totalSeconds, isPaused = false
         )
         startForeground(FocusNotificationHelper.NOTIFICATION_ID, notification)
-
-        timerJob = serviceScope.launch {
-            while (remainingSeconds > 0) {
-                delay(1000L)
-                val now = SystemClock.elapsedRealtime()
-                remainingSeconds = ((targetEndTimeRealtime - now + 999) / 1000).toInt().coerceAtLeast(0)
-                _remainingSecondsFlow.value = remainingSeconds
-
-                val updatedNotification = FocusNotificationHelper.buildNotification(
-                    this@FocusTimerService, remainingSeconds, totalSeconds, isPaused = false
-                )
-                startForeground(FocusNotificationHelper.NOTIFICATION_ID, updatedNotification)
-            }
-
-            // Session completed!
-            _statusFlow.value = TimerStatus.COMPLETED
-            onSessionFinished()
-            stopForeground(STOP_FOREGROUND_REMOVE)
-            stopSelf()
-        }
+        runCountdownLoop()
     }
 
     private fun pauseCountdown() {
+        if (_statusFlow.value != TimerStatus.RUNNING) return
         timerJob?.cancel()
         val now = SystemClock.elapsedRealtime()
         remainingSeconds = ((targetEndTimeRealtime - now + 999) / 1000).toInt().coerceAtLeast(0)
@@ -110,12 +94,23 @@ class FocusTimerService : Service() {
         val notification = FocusNotificationHelper.buildNotification(
             this, remainingSeconds, totalSeconds, isPaused = true
         )
-        startForeground(FocusNotificationHelper.NOTIFICATION_ID, notification)
+        updateNotification(notification)
     }
 
     private fun resumeCountdown() {
+        if (_statusFlow.value != TimerStatus.PAUSED || remainingSeconds <= 0) return
+        timerJob?.cancel()
         _statusFlow.value = TimerStatus.RUNNING
         targetEndTimeRealtime = SystemClock.elapsedRealtime() + remainingSeconds * 1000L
+        val notification = FocusNotificationHelper.buildNotification(
+            this, remainingSeconds, totalSeconds, isPaused = false
+        )
+        updateNotification(notification)
+        runCountdownLoop()
+    }
+
+    private fun runCountdownLoop() {
+        val notificationManager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         timerJob = serviceScope.launch {
             while (remainingSeconds > 0) {
                 delay(1000L)
@@ -126,14 +121,20 @@ class FocusTimerService : Service() {
                 val updatedNotification = FocusNotificationHelper.buildNotification(
                     this@FocusTimerService, remainingSeconds, totalSeconds, isPaused = false
                 )
-                startForeground(FocusNotificationHelper.NOTIFICATION_ID, updatedNotification)
+                notificationManager.notify(FocusNotificationHelper.NOTIFICATION_ID, updatedNotification)
             }
 
+            // Persist reward BEFORE stopping the service so onDestroy() cannot cancel the DB write.
+            completeSessionSafely()
             _statusFlow.value = TimerStatus.COMPLETED
-            onSessionFinished()
             stopForeground(STOP_FOREGROUND_REMOVE)
             stopSelf()
         }
+    }
+
+    private fun updateNotification(notification: android.app.Notification) {
+        val notificationManager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        notificationManager.notify(FocusNotificationHelper.NOTIFICATION_ID, notification)
     }
 
     private fun cancelCountdown() {
@@ -146,8 +147,8 @@ class FocusTimerService : Service() {
         stopSelf()
     }
 
-    private fun onSessionFinished() {
-        serviceScope.launch(Dispatchers.IO) {
+    private suspend fun completeSessionSafely() {
+        withContext(Dispatchers.IO) {
             val db = EarnReelsDatabase.getInstance(applicationContext)
             val focusRepo = FocusRepository(db.focusSessionDao())
             val rewardsRepo = RewardsRepository(db.reelsAllowanceDao(), db.rewardTransactionDao())
@@ -156,13 +157,16 @@ class FocusTimerService : Service() {
             val completeUseCase = CompleteFocusSessionUseCase(focusRepo, rewardsRepo, streakRepo, goalRepo)
 
             completeUseCase(sessionId, durationMinutes, if (linkedGoalId > 0) linkedGoalId else null)
-            _activeGoalTitleFlow.value = null
         }
+        _activeGoalTitleFlow.value = null
     }
 
     override fun onDestroy() {
         super.onDestroy()
         timerJob?.cancel()
+        if (_statusFlow.value == TimerStatus.RUNNING || _statusFlow.value == TimerStatus.PAUSED) {
+            _statusFlow.value = TimerStatus.IDLE
+        }
         serviceScope.cancel()
     }
 
