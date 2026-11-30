@@ -14,13 +14,18 @@ data class AppVersionInfo(
 
 object ExternalIntentHelper {
 
+    fun isSafeExternalUrl(url: String): Boolean {
+        return url.trim().startsWith("https://", ignoreCase = true)
+    }
+
     fun createBrowserIntent(url: String): Intent {
-        return Intent(Intent.ACTION_VIEW, url.toUri()).apply {
+        return Intent(Intent.ACTION_VIEW, url.trim().toUri()).apply {
             addCategory(Intent.CATEGORY_BROWSABLE)
         }
     }
 
     fun openExternalUrl(context: Context, url: String): Boolean {
+        if (!isSafeExternalUrl(url)) return false
         return try {
             context.startActivity(createBrowserIntent(url))
             true

@@ -13,6 +13,7 @@ import com.earnreels.app.data.repository.StreakRepository
 import com.earnreels.app.data.repository.StudyGoalRepository
 import com.earnreels.app.domain.usecase.CompleteFocusSessionUseCase
 import com.earnreels.app.notifications.FocusNotificationHelper
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -34,7 +35,12 @@ enum class TimerStatus {
 
 class FocusTimerService : Service() {
 
-    private val serviceScope = CoroutineScope(Dispatchers.Main + SupervisorJob())
+    private val exceptionHandler = CoroutineExceptionHandler { _, _ ->
+        _statusFlow.value = TimerStatus.IDLE
+        stopForeground(STOP_FOREGROUND_REMOVE)
+        stopSelf()
+    }
+    private val serviceScope = CoroutineScope(Dispatchers.Main + SupervisorJob() + exceptionHandler)
     private var timerJob: Job? = null
 
     private var durationMinutes = 25

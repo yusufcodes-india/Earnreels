@@ -19,9 +19,9 @@
 | Phase 5: Focus Timer & Foreground Service | PASS (Audit) / NOT RUN (Device) | Verified `specialUse` FGS manifest declaration + `SystemClock.elapsedRealtime()` monotonic countdown. Fixed critical race in `FocusTimerService` where `stopSelf()` canceled the `completeUseCase` DB write in `onDestroy()`, guarded `pause`/`resume` state transitions, deduplicated countdown loop, and reset stale `_statusFlow` on service destroy. |
 | Phase 6: Health Connect | PASS (Audit) / NOT RUN (Device) | Confirmed only `READ_STEPS` and `READ_SLEEP` requested; `aggregate()` prevents step double-counting. Fixed crash risk in `hasAllPermissions()` and fixed `readLastNightSleepSession()` picking short naps over main overnight sleep. |
 | Phase 7: Accessibility Blocker & Overlay | PASS (Audit) / NOT RUN (Device) | Confirmed `accessibility_service_config.xml` restricts events to Instagram/YouTube only; no screen text/keystrokes stored or logged. Removed unused `SYSTEM_ALERT_WINDOW` permission; added `triggerLock` + `SystemClock.elapsedRealtime()` cooldown, `MAX_NODE_DEPTH` recursion guard, safe `recycleNodeCompat`, and scrollable `BlockerActivity`. |
-| Phase 8: Performance, Battery & Stability | PENDING | — |
-| Phase 9: Security & Privacy | PENDING | — |
-| Phase 10: Accessibility & UX Quality | PENDING | — |
+| Phase 8: Performance, Battery & Stability | PASS (Static) / NOT RUN (Device) | Added debug-only `StrictMode` in `EarnReelsApplication`, debug-only `LeakCanary` (`2.14`), and `CoroutineExceptionHandler` on `FocusTimerService` and `ReelsBlockerService`. Runtime profiling/LeakCanary/Macrobenchmark NOT RUN (no device). |
+| Phase 9: Security & Privacy | PASS | Confirmed no `INTERNET` permission, no analytics/tracking SDKs, no secrets; set `android:allowBackup="false"` with explicit `backup_rules.xml` & `data_extraction_rules.xml` excluding Room DB and DataStore; enforced HTTPS-only in `ExternalIntentHelper`; verified exported components & `PendingIntent` immutability. |
+| Phase 10: Accessibility & UX Quality | PASS (Audit) / NOT RUN (TalkBack) | Fixed missing `contentDescription` on `GoalListScreen` back button, added `verticalScroll` to `BlockerActivity`, verified 48dp touch targets & prominent disclosures for Accessibility & Health Connect. TalkBack & 200% font-scaling device pass NOT RUN (no device). |
 | Phase 11: Compatibility Matrix | PENDING | — |
 | Phase 12: Play Release Readiness | PENDING | — |
 | Phase 13: Regression Safety & CI | PENDING | — |

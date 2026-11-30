@@ -9,6 +9,7 @@ import android.view.accessibility.AccessibilityNodeInfo
 import com.earnreels.app.data.local.EarnReelsDatabase
 import com.earnreels.app.data.preferences.UserPreferences
 import com.earnreels.app.data.repository.RewardsRepository
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -21,7 +22,10 @@ import java.time.LocalDate
 
 class ReelsBlockerService : AccessibilityService() {
 
-    private val serviceScope = CoroutineScope(Dispatchers.Main + SupervisorJob())
+    private val exceptionHandler = CoroutineExceptionHandler { _, _ ->
+        stopWatchTicker()
+    }
+    private val serviceScope = CoroutineScope(Dispatchers.Main + SupervisorJob() + exceptionHandler)
     private var tickerJob: Job? = null
 
     private lateinit var db: EarnReelsDatabase

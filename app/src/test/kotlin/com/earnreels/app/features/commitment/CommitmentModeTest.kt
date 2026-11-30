@@ -2,6 +2,7 @@ package com.earnreels.app.features.commitment
 
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import com.earnreels.app.config.AppMetadata
+import com.earnreels.app.config.ExternalIntentHelper
 import com.earnreels.app.data.preferences.UserPreferences
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -172,6 +173,12 @@ class CommitmentModeTest {
         assertEquals("https://github.com/yusufcodes-india", AppMetadata.GITHUB_PROFILE_URL)
         assertEquals("https://github.com/yusufcodes-india/Earnreels", AppMetadata.SOURCE_CODE_URL)
         assertEquals("Yusuf Tarwala", AppMetadata.DEVELOPER_NAME)
+
+        assertTrue(ExternalIntentHelper.isSafeExternalUrl(AppMetadata.GITHUB_PROFILE_URL))
+        assertTrue(ExternalIntentHelper.isSafeExternalUrl(AppMetadata.SOURCE_CODE_URL))
+        assertFalse(ExternalIntentHelper.isSafeExternalUrl("http://github.com"))
+        assertFalse(ExternalIntentHelper.isSafeExternalUrl("javascript:alert(1)"))
+        assertFalse(ExternalIntentHelper.isSafeExternalUrl("file:///etc/passwd"))
 
         // Simulating absent browser handler
         val handledWhenMissing = runCatching { throw IllegalStateException("No Activity") }.getOrElse { false }

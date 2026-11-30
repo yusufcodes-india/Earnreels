@@ -18,6 +18,7 @@ datastore = "1.1.2"
 healthConnect = "1.1.0-alpha11"
 workManager = "2.10.0"
 turbine = "1.2.0"
+leakcanary = "2.14"
 
 [libraries]
 androidx-core-ktx = { module = "androidx.core:core-ktx", version.ref = "androidxCore" }
@@ -59,6 +60,9 @@ androidx-work-runtime = { module = "androidx.work:work-runtime-ktx", version.ref
 
 # Turbine
 turbine = { module = "app.cash.turbine:turbine", version.ref = "turbine" }
+
+# LeakCanary (debug only)
+leakcanary-android = { module = "com.squareup.leakcanary:leakcanary-android", version.ref = "leakcanary" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "androidGradlePlugin" }
