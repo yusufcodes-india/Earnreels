@@ -27,3 +27,6 @@ jobs:
 
       - name: Run unit tests, lint, and debug build
         run: ./gradlew testDebugUnitTest lintDebug assembleDebug
+
+      - name: Build release bundle (AAB)
+        run: ./gradlew bundleRelease
