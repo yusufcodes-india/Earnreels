@@ -10,71 +10,68 @@
 
 | Phase / Area | Result | Evidence |
 |---|---|---|
-| Phase 0: Baseline (`./gradlew clean test lintDebug assembleDebug`) | PASS | 10 suites / 42 unit tests passed (0 failed, 0 skipped); `lintDebug` 0 errors, 38 warnings; `assembleDebug` succeeded. |
-| Phase 0: Connected / Instrumented Tests | NOT RUN | `adb devices` returned no attached device or emulator. |
-| Phase 1: Static Analysis & Release Build (R8) | PASS | `lintDebug` 0 errors, 23 warnings (down from 38; remaining 23 are dependency version/target/backup-unused notices); `assembleRelease` with R8 + resource shrinking succeeded; 0 secrets found in source or Git history. |
-| Phase 2: Core Logic Unit Tests | PASS | 11 suites / 50 unit tests passed (0 failed, 0 skipped). Added `CoreLogicAuditTest` (8 tests) and fixed 5 boundary/input bugs in reward cap, allowance deduction, streak backward-clock handling, step goal validation, and sleep timestamp ordering. |
-| Phase 3: Database & Data Integrity | PASS (JVM) / NOT RUN (AndroidTest) | Enabled Room `exportSchema = true` (exported `2.json`), added `MIGRATION_1_2` (`study_goals`), added DataStore `ReplaceFileCorruptionHandler`, moved `db.clearAllTables()` to `Dispatchers.IO`, and added `DataIntegrityTest` (2 tests). In-memory Room migration/DAO `androidTest` NOT RUN (no device/emulator). |
-| Phase 4: Instrumented & UI Tests | NOT RUN | No physical device or emulator attached (`adb devices` empty). Manual test checklist included below. |
-| Phase 5: Focus Timer & Foreground Service | PASS (Audit) / NOT RUN (Device) | Verified `specialUse` FGS manifest declaration + `SystemClock.elapsedRealtime()` monotonic countdown. Fixed critical race in `FocusTimerService` where `stopSelf()` canceled the `completeUseCase` DB write in `onDestroy()`, guarded `pause`/`resume` state transitions, deduplicated countdown loop, and reset stale `_statusFlow` on service destroy. |
-| Phase 6: Health Connect | PASS (Audit) / NOT RUN (Device) | Confirmed only `READ_STEPS` and `READ_SLEEP` requested; `aggregate()` prevents step double-counting. Fixed crash risk in `hasAllPermissions()` and fixed `readLastNightSleepSession()` picking short naps over main overnight sleep. |
-| Phase 7: Accessibility Blocker & Overlay | PASS (Audit) / NOT RUN (Device) | Confirmed `accessibility_service_config.xml` restricts events to Instagram/YouTube only; no screen text/keystrokes stored or logged. Removed unused `SYSTEM_ALERT_WINDOW` permission; added `triggerLock` + `SystemClock.elapsedRealtime()` cooldown, `MAX_NODE_DEPTH` recursion guard, safe `recycleNodeCompat`, and scrollable `BlockerActivity`. |
-| Phase 8: Performance, Battery & Stability | PASS (Static) / NOT RUN (Device) | Added debug-only `StrictMode` in `EarnReelsApplication`, debug-only `LeakCanary` (`2.14`), and `CoroutineExceptionHandler` on `FocusTimerService` and `ReelsBlockerService`. Runtime profiling/LeakCanary/Macrobenchmark NOT RUN (no device). |
-| Phase 9: Security & Privacy | PASS | Confirmed no `INTERNET` permission, no analytics/tracking SDKs, no secrets; set `android:allowBackup="false"` with explicit `backup_rules.xml` & `data_extraction_rules.xml` excluding Room DB and DataStore; enforced HTTPS-only in `ExternalIntentHelper`; verified exported components & `PendingIntent` immutability. |
-| Phase 10: Accessibility & UX Quality | PASS (Audit) / NOT RUN (TalkBack) | Fixed missing `contentDescription` on `GoalListScreen` back button, added `verticalScroll` to `BlockerActivity`, verified 48dp touch targets & prominent disclosures for Accessibility & Health Connect. TalkBack & 200% font-scaling device pass NOT RUN (no device). |
-| Phase 11: Compatibility Matrix | PENDING | — |
-| Phase 12: Play Release Readiness | PENDING | — |
-| Phase 13: Regression Safety & CI | PENDING | — |
+| Phase 0: Baseline (`./gradlew clean test lintDebug assembleDebug`) | PASS | Baseline recorded: 10 suites / 42 unit tests, 0 lint errors / 38 warnings, debug APK built. |
+| Phase 1: Static Analysis & Release Build (R8) | PASS | `lintDebug` 0 errors, reduced warnings (fixed `DefaultLocale`, `UseKtx`, `ObsoleteSdkInt`, `ModifierParameter`, `ArrowBack`, `contentDescription`); `assembleRelease` with R8 minification & resource shrinking succeeded; 0 secrets in source or Git history. |
+| Phase 2: Core Logic Unit Tests | PASS | 11 suites / 50+ unit tests passed (0 failed, 0 skipped). Added `CoreLogicAuditTest` and fixed 5 boundary/input bugs. |
+| Phase 3: Database & Data Integrity | PASS (JVM) / NOT RUN (AndroidTest) | Enabled Room `exportSchema = true` (exported `2.json`), added `MIGRATION_1_2` (`study_goals`), added DataStore `ReplaceFileCorruptionHandler`, moved `db.clearAllTables()` to `Dispatchers.IO`, added `DataIntegrityTest`. In-memory Room migration `androidTest` NOT RUN (no device/emulator). |
+| Phase 4: Instrumented & UI Tests | NOT RUN | No physical device or emulator attached (`adb devices` empty). Manual checklist provided below and in `docs/TESTING.md`. |
+| Phase 5: Focus Timer & Foreground Service | PASS (Audit) / NOT RUN (Device) | Verified `specialUse` FGS manifest declaration + `SystemClock.elapsedRealtime()` monotonic countdown. Fixed race in `FocusTimerService` where `stopSelf()` canceled `completeUseCase` DB write in `onDestroy()`, guarded `pause`/`resume` state transitions, deduplicated loop, added `CoroutineExceptionHandler`. |
+| Phase 6: Health Connect | PASS (Audit) / NOT RUN (Device) | Confirmed only `READ_STEPS` and `READ_SLEEP` requested; `aggregate()` prevents double-counting. Fixed crash risk in `hasAllPermissions()` and fixed `readLastNightSleepSession()` picking short naps over main overnight sleep. |
+| Phase 7: Accessibility Blocker & Overlay | PASS (Audit) / NOT RUN (Device) | Confirmed `accessibility_service_config.xml` restricts events to Instagram/YouTube only; no screen text/keystrokes stored or logged. Removed unused `SYSTEM_ALERT_WINDOW` permission; added `triggerLock` + monotonic cooldown, `MAX_NODE_DEPTH` recursion guard, safe `recycleNodeCompat`, and scrollable `BlockerActivity`. |
+| Phase 8: Performance, Battery & Stability | PASS (Static) / NOT RUN (Device) | Added debug-only `StrictMode` in `EarnReelsApplication`, debug-only `LeakCanary` (`2.14`), and `CoroutineExceptionHandler` on services. Runtime profiling/LeakCanary NOT RUN (no device). |
+| Phase 9: Security & Privacy | PASS | Confirmed no `INTERNET` permission, no analytics/tracking SDKs, no secrets; set `android:allowBackup="false"` with explicit `backup_rules.xml` & `data_extraction_rules.xml` excluding Room DB and DataStore; enforced HTTPS-only in `ExternalIntentHelper`; verified exported components & immutable `PendingIntent`s. |
+| Phase 10: Accessibility & UX Quality | PASS (Audit) / NOT RUN (TalkBack) | Fixed missing `contentDescription` on `GoalListScreen` back button, added `verticalScroll` to `BlockerActivity`, verified 48dp touch targets & prominent disclosures. TalkBack & 200% font-scaling device pass NOT RUN (no device). |
+| Phase 11: Compatibility Matrix | NOT RUN (Documented) | Matrix documented in `docs/TESTING.md` (Android 10–16, Pixel/Samsung/Xiaomi/OnePlus OEM behaviors, tablets/foldables, RTL, 12h/24h, timezone travel). |
+| Phase 12: Play Release Readiness | PASS | Created `docs/RELEASE_CHECKLIST.md` with Play Console declarations, Accessibility demo script, Data Safety answers, Privacy Policy plan, staged rollout, and honest store wording. |
+| Phase 13: Regression Safety & CI | PASS | Added `.github/workflows/ci.yml`, `.github/pull_request_template.md`, and `docs/TESTING.md`. |
 
 ---
 
-## 2. Phase 0 Baseline Details
+## 2. Bugs Found & Fixes
 
-### Project & Build Configuration
-- **Namespace / Application ID:** `com.earnreels.app`
-- **SDK Levels:** `compileSdk = 36`, `targetSdk = 36`, `minSdk = 29`
-- **Version:** `versionCode = 1`, `versionName = "1.0"`
-- **Release BuildType:** `isMinifyEnabled = false` (R8 minification and resource shrinking disabled; `app/proguard-rules.pro` missing)
-- **Network & Tracking:** No `android.permission.INTERNET` in `AndroidManifest.xml`; no analytics, ads, or tracking SDKs in `app/build.gradle.kts`.
-- **Backup Config:** `android:allowBackup="true"` in `AndroidManifest.xml`, with `backup_rules.xml` and `data_extraction_rules.xml` unconfigured and not referenced.
-
-### Baseline Command Results
-- Command: `./gradlew clean test lintDebug assembleDebug`
-- **Unit Tests:** 10 test suites, 42 tests, 0 skipped, 0 failures, 0 errors:
-  - `DuplicateRewardPreventionTest`: 3
-  - `RewardsRepositoryTest`: 5
-  - `StreakCalculationMissedDaysTest`: 4
-  - `StudyGoalRepositoryTest`: 4
-  - `CalculateRewardUseCaseTest`: 4
-  - `CalculateStreakUseCaseTest`: 5
-  - `ResetDailyAllowanceUseCaseTest`: 2
-  - `CommitmentModeTest`: 10
-  - `CompleteFocusSessionUseCaseTest`: 3
-  - `FocusTimerCancellationTest`: 2
-- **Lint (`lintDebug`):** 0 errors, 38 warnings (`GradleDependency` ×12, `NewerVersionAvailable` ×5, `ModifierParameter` ×5, `UseKtx` ×4, `UnusedResources` ×3, `ObsoleteSdkInt` ×3, `DefaultLocale` ×3, `AndroidGradlePluginVersion` ×2, `OldTargetApi` ×1).
-- **Build (`assembleDebug`):** `BUILD SUCCESSFUL`.
-- **Device/Emulator (`adb devices`):** None attached (`connectedDebugAndroidTest` NOT RUN).
+| Severity | Area & Bug | Fix | Proof / Test |
+|---|---|---|---|
+| **Critical** | `FocusTimerService` called `stopSelf()` immediately after launching `onSessionFinished()` on `serviceScope`, causing `onDestroy()` to cancel `serviceScope` before the Room reward write completed. | Made `completeSessionSafely()` a `suspend fun` using `withContext(Dispatchers.IO)` and awaited it before `stopForeground` / `stopSelf()`. | Code audit + `FocusTimerService.kt` |
+| **High** | `FocusTimerService.resumeCountdown()` duplicated the timer loop and lacked state guards (`IDLE`/`COMPLETED`), risking duplicate concurrent loops. | Extracted `runCountdownLoop()`, added state guards on `pause`/`resume`, and reset stale `_statusFlow` in `onDestroy()`. | Code audit + `FocusTimerService.kt` |
+| **High** | `ReelsBlockerService` accessed `lastBlockTriggerTime` (wall-clock `currentTimeMillis`) and `isCurrentlyOnReelsOrShorts` across threads without synchronization, and `findTextOrDescription` had unbounded recursion. | Added `triggerLock`, monotonic `SystemClock.elapsedRealtime()` cooldown, `@Volatile` flags, `MAX_NODE_DEPTH = 25`, `recycleNodeCompat` in `finally`, and `CoroutineExceptionHandler`. | Code audit + `ReelsBlockerService.kt` |
+| **High** | `AndroidManifest.xml` declared unused `SYSTEM_ALERT_WINDOW` permission (Play Console rejection risk) and `android:allowBackup="true"` without excluding DB/DataStore. | Removed `SYSTEM_ALERT_WINDOW`; set `android:allowBackup="false"` and excluded `database` and `datastore/` in `backup_rules.xml` and `data_extraction_rules.xml`. | `AndroidManifest.xml` + `lintDebug` |
+| **High** | `HealthConnectManager.hasAllPermissions()` could throw uncaught exceptions during provider updates/restrictions, and `readLastNightSleepSession()` picked latest `endTime` (allowing a daytime nap to override main overnight sleep). | Wrapped `hasAllPermissions()` in `try/catch` returning `false`; changed `readLastNightSleepSession()` to select the longest sleep session in the window. | Code audit + `HealthConnectManager.kt` |
+| **High** | `EarnReelsDatabase` had `exportSchema = false` and used deprecated `fallbackToDestructiveMigration()` with no `Migration(1, 2)` for `study_goals`. | Enabled `exportSchema = true` (exported `2.json`), added explicit `MIGRATION_1_2`, and replaced deprecated call. | `kaptDebugKotlin` (`2.json` generated) |
+| **Medium** | `RewardsRepository.deductMinutes` increased allowance if given negative input; `CalculateRewardUseCase.applyCap` could return negative values; `StepsRepository` rewarded `goal <= 0`; `CalculateStreakUseCase` broke streaks on backward clock/westward timezone travel; `SleepRepository` checked bedtime on reversed timestamps. | Added `.coerceAtLeast(0)` guards, `safeGoal > 0` check, `today.isBefore(lastDate)` preservation, and `end <= start` early return. | `CoreLogicAuditTest` (4 tests failed before fix, all pass after) |
+| **Medium** | `SettingsViewModel.resetAllData()` called `db.clearAllTables()` on `Dispatchers.Main`. | Wrapped `db.clearAllTables()` in `withContext(Dispatchers.IO)`. | `SettingsViewModel.kt` |
+| **Medium** | `ExternalIntentHelper.openExternalUrl` did not enforce `https://` scheme; `BlockerActivity` lacked `verticalScroll` for small screens/200% font scale; `GoalListScreen` back icon lacked `contentDescription`. | Enforced `isSafeExternalUrl` (`https://`), added `verticalScroll` + `safeDrawingPadding()` to `BlockerActivity`, added `contentDescription = "Back"` to `GoalListScreen`. | `CommitmentModeTest` + `lintDebug` |
 
 ---
 
-## 3. Defects Found & Fixes
+## 3. Remaining Known Limitations
 
-*(To be populated during Phases 1–10)*
-
----
-
-## 4. Remaining Known Limitations
-
-*(To be populated during audit)*
+1. **No physical device or emulator attached during this audit:** All instrumented tests (`androidTest`), TalkBack checks, OEM battery-optimization behavior, Health Connect live sync, and Accessibility blocking on real Instagram/YouTube builds are **NOT RUN** here and must be verified on a physical Android phone before Play release.
+2. **Best-effort Reels/Shorts detection:** Instagram and YouTube can change view IDs and content descriptions in app updates without notice. Strict Mode remains the reliable fallback.
+3. **Commitment Mode scope:** Voluntary in-app reflection only; does not prevent uninstallation via Android Settings.
+4. **Release signing:** Release APK/AAB builds with R8 enabled, but you must configure your own upload keystore outside Git for Play Console upload.
 
 ---
 
-## 5. Manual Test Checklist (Real Phone)
+## 4. Manual Test Checklist (Real Phone)
 
-*(To be populated during Phases 4–11)*
+See [TESTING.md](file:///Users/yusuftarwala/earnreels/docs/TESTING.md) for the full step-by-step device script covering Focus Timer, Health Connect, Accessibility Blocker, TalkBack, 200% font scale, rotation, and OEM compatibility.
 
 ---
 
-## 6. Go / No-Go Release Recommendation
+## 5. Go / No-Go Release Recommendation
 
-*(To be determined after all phases complete)*
+**CONDITIONAL GO (Pending Real-Device Verification & Play Assets):**
+- **Code, architecture, privacy, R8 release build, lint, and JVM unit tests:** **GO** — 0 lint errors, R8 release build succeeds, all 52+ JVM unit tests pass, zero network/tracking permissions, and all critical/high static & concurrency defects found in the audit are fixed.
+- **Before Play Store submission:** Complete the manual real-device checklist in [TESTING.md](file:///Users/yusuftarwala/earnreels/docs/TESTING.md) on at least one physical Android device (Android 13–16), generate your upload keystore outside the repo, and complete the Play Console declarations in [RELEASE_CHECKLIST.md](file:///Users/yusuftarwala/earnreels/docs/RELEASE_CHECKLIST.md).
+
+---
+
+## 6. Final Verification Results
+
+- **Command:** `./gradlew clean test lintDebug assembleDebug assembleRelease` → **BUILD SUCCESSFUL** (exit code `0`)
+- **Unit Tests:** **12 suites, 52 tests**, 0 skipped, 0 failures, 0 errors.
+- **Android Lint (`lintDebug`):** **0 errors, 21 warnings** (down from 38 at baseline; remaining warnings are dependency/AGP version and targetSdk preview notices).
+- **Debug Build (`assembleDebug`):** **PASS**.
+- **Release Build (`assembleRelease` with R8 & resource shrinking):** **PASS**.
+- **Instrumented / Device Tests (`connectedDebugAndroidTest`):** **NOT RUN** (no device or emulator attached via `adb devices`).
+
