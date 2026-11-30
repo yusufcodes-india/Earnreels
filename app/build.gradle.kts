@@ -45,6 +45,12 @@ kotlin {
   jvmToolchain(17)
 }
 
+kapt {
+  arguments {
+    arg("room.schemaLocation", "$projectDir/schemas")
+  }
+}
+
 dependencies {
   val composeBom = platform(libs.androidx.compose.bom)
   implementation(composeBom)

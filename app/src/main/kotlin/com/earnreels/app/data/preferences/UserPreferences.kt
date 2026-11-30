@@ -2,9 +2,11 @@ package com.earnreels.app.data.preferences
 
 import android.content.Context
 import androidx.datastore.core.DataStore
+import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
@@ -18,7 +20,10 @@ data class CommitmentState(
     val pledge: String = ""
 )
 
-val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "earnreels_settings")
+val Context.dataStore: DataStore<Preferences> by preferencesDataStore(
+    name = "earnreels_settings",
+    corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() }
+)
 
 class UserPreferences private constructor(
     private val dataStore: DataStore<Preferences>

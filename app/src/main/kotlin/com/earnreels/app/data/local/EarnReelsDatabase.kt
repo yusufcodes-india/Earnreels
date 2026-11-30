@@ -4,6 +4,8 @@ import android.content.Context
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 import com.earnreels.app.data.local.dao.DailyHabitSummaryDao
 import com.earnreels.app.data.local.dao.FocusSessionDao
 import com.earnreels.app.data.local.dao.ReelsAllowanceDao
@@ -30,7 +32,7 @@ import com.earnreels.app.data.local.entity.WorkoutLogEntity
         StudyGoalEntity::class
     ],
     version = 2,
-    exportSchema = false
+    exportSchema = true
 )
 abstract class EarnReelsDatabase : RoomDatabase() {
     abstract fun focusSessionDao(): FocusSessionDao
@@ -45,6 +47,24 @@ abstract class EarnReelsDatabase : RoomDatabase() {
         @Volatile
         private var INSTANCE: EarnReelsDatabase? = null
 
+        val MIGRATION_1_2: Migration = object : Migration(1, 2) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `study_goals` (
+                        `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        `title` TEXT NOT NULL,
+                        `targetMinutes` INTEGER NOT NULL,
+                        `completedMinutes` INTEGER NOT NULL,
+                        `date` TEXT NOT NULL,
+                        `category` TEXT NOT NULL,
+                        `isCompleted` INTEGER NOT NULL
+                    )
+                    """.trimIndent()
+                )
+            }
+        }
+
         fun getInstance(context: Context): EarnReelsDatabase {
             return INSTANCE ?: synchronized(this) {
                 val instance = Room.databaseBuilder(
@@ -52,7 +72,8 @@ abstract class EarnReelsDatabase : RoomDatabase() {
                     EarnReelsDatabase::class.java,
                     "earnreels_database"
                 )
-                    .fallbackToDestructiveMigration()
+                    .addMigrations(MIGRATION_1_2)
+                    .fallbackToDestructiveMigration(dropAllTables = true)
                     .build()
                 INSTANCE = instance
                 instance

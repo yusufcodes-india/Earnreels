@@ -9,12 +9,14 @@ import com.earnreels.app.data.preferences.UserPreferences
 import com.earnreels.app.domain.model.AppSettings
 import com.earnreels.app.health.HealthConnectManager
 import com.earnreels.app.health.HealthConnectStatus
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class SettingsViewModel(
     private val preferences: UserPreferences,
@@ -94,7 +96,9 @@ class SettingsViewModel(
 
     fun resetAllData() {
         viewModelScope.launch {
-            db.clearAllTables()
+            withContext(Dispatchers.IO) {
+                db.clearAllTables()
+            }
             preferences.clearAll()
         }
     }

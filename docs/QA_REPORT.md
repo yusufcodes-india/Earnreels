@@ -14,7 +14,7 @@
 | Phase 0: Connected / Instrumented Tests | NOT RUN | `adb devices` returned no attached device or emulator. |
 | Phase 1: Static Analysis & Release Build (R8) | PASS | `lintDebug` 0 errors, 23 warnings (down from 38; remaining 23 are dependency version/target/backup-unused notices); `assembleRelease` with R8 + resource shrinking succeeded; 0 secrets found in source or Git history. |
 | Phase 2: Core Logic Unit Tests | PASS | 11 suites / 50 unit tests passed (0 failed, 0 skipped). Added `CoreLogicAuditTest` (8 tests) and fixed 5 boundary/input bugs in reward cap, allowance deduction, streak backward-clock handling, step goal validation, and sleep timestamp ordering. |
-| Phase 3: Database & Data Integrity | PENDING | — |
+| Phase 3: Database & Data Integrity | PASS (JVM) / NOT RUN (AndroidTest) | Enabled Room `exportSchema = true` (exported `2.json`), added `MIGRATION_1_2` (`study_goals`), added DataStore `ReplaceFileCorruptionHandler`, moved `db.clearAllTables()` to `Dispatchers.IO`, and added `DataIntegrityTest` (2 tests). In-memory Room migration/DAO `androidTest` NOT RUN (no device/emulator). |
 | Phase 4: Instrumented & UI Tests | PENDING | — |
 | Phase 5: Focus Timer & Foreground Service | PENDING | — |
 | Phase 6: Health Connect | PENDING | — |
