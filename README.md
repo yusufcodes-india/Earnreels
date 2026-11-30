@@ -74,6 +74,14 @@ EarnReels is built on a minimal, calm, premium dark **"Calm Graphite"** design l
 - Awards `+5m` for falling asleep on time and `+5m` for meeting minimum duration (e.g. 7 hours).
 - Does not judge or display sleep stages, REM cycles, heart rate, calories, or weight.
 
+### Commitment Mode & About Screen
+- **About Screen (`Settings → About`)**: Displays the EarnReels icon, runtime version name/code, developer attribution (Yusuf Tarwala), public links to the GitHub profile and source repository (`https://github.com/yusufcodes-india/Earnreels`) opened in your external browser, privacy information, and an optional secondary **Uninstall EarnReels** action.
+- **Pledge-Based Commitment Mode (`Settings → Commitment mode`)**:
+  - **What it does**: Adds a voluntary in-app reflection step when disabling Commitment Mode inside EarnReels (or when using the optional in-app uninstall entry). You write a short personal pledge when enabling it and re-type that pledge (case-insensitive, whitespace-normalized) to turn it off.
+  - **What it does NOT enforce**: Commitment Mode is **not** system uninstall protection or a security lock. EarnReels does not intercept Android Settings, block system uninstall dialogs, use Accessibility to prevent uninstallation, or require device administrator privileges. You can always uninstall EarnReels normally through **Android Settings → Apps → EarnReels**.
+  - **Accessible Recovery**: If you cannot complete the pledge entry, an accessible recovery option lets you turn Commitment Mode off directly without getting trapped.
+  - **Privacy**: Your pledge is treated as personal text, stored strictly on-device in Jetpack DataStore, and is never logged or transmitted anywhere.
+
 ---
 
 ## Best-Effort Reels and Shorts Blocking
@@ -157,6 +165,7 @@ The codebase includes an extensive suite of unit tests validating core business 
 - **Streak Calculation & Missed Days**: Verifies consecutive increments, same-day no-ops, 1-day gaps, and dynamic active streak normalization.
 - **Daily Allowance Reset**: Verifies midnight allowance expiration, 0-minute resets, and fresh daily transactions.
 - **Focus Timer Integrity**: Verifies canceled focus sessions award zero minutes and prevent reward farming.
+- **Commitment Mode**: Verifies pledge persistence across process recreation, whitespace/case normalization, empty-pledge rejection, cancellation, accessible recovery, and isolation from blocking settings.
 
 To execute the test suite:
 ```bash
