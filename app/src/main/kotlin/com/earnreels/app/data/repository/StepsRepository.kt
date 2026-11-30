@@ -17,29 +17,31 @@ class StepsRepository(
     }
 
     suspend fun updateSteps(date: String, steps: Int, goal: Int = 8000): Int {
+        val safeSteps = steps.coerceAtLeast(0)
+        val safeGoal = goal.coerceAtLeast(0)
         val current = summaryDao.getSummaryForDateSync(date) ?: DailyHabitSummaryEntity(
             date = date,
-            stepGoal = goal
+            stepGoal = safeGoal
         )
 
         var awardedMinutes = 0
         var isGoalMet = current.stepRewardAwarded
 
         // Check if goal met and reward not yet awarded
-        if (steps >= goal && !current.stepRewardAwarded) {
+        if (safeGoal > 0 && safeSteps >= safeGoal && !current.stepRewardAwarded) {
             awardedMinutes = rewardsRepository.awardReward(
                 date = date,
                 habitType = HabitRewardType.STEPS_GOAL,
                 rewardMinutes = HabitRewardType.STEPS_GOAL.defaultMinutes,
-                description = "Daily step goal reached ($steps / $goal steps)",
+                description = "Daily step goal reached ($safeSteps / $safeGoal steps)",
                 allowMultipleSameDay = false
             )
             isGoalMet = true
         }
 
         val updated = current.copy(
-            stepsCompleted = steps,
-            stepGoal = goal,
+            stepsCompleted = safeSteps,
+            stepGoal = safeGoal,
             stepRewardAwarded = isGoalMet
         )
         summaryDao.upsertSummary(updated)

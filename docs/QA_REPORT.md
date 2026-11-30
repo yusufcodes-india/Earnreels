@@ -13,7 +13,7 @@
 | Phase 0: Baseline (`./gradlew clean test lintDebug assembleDebug`) | PASS | 10 suites / 42 unit tests passed (0 failed, 0 skipped); `lintDebug` 0 errors, 38 warnings; `assembleDebug` succeeded. |
 | Phase 0: Connected / Instrumented Tests | NOT RUN | `adb devices` returned no attached device or emulator. |
 | Phase 1: Static Analysis & Release Build (R8) | PASS | `lintDebug` 0 errors, 23 warnings (down from 38; remaining 23 are dependency version/target/backup-unused notices); `assembleRelease` with R8 + resource shrinking succeeded; 0 secrets found in source or Git history. |
-| Phase 2: Core Logic Unit Tests | PENDING | — |
+| Phase 2: Core Logic Unit Tests | PASS | 11 suites / 50 unit tests passed (0 failed, 0 skipped). Added `CoreLogicAuditTest` (8 tests) and fixed 5 boundary/input bugs in reward cap, allowance deduction, streak backward-clock handling, step goal validation, and sleep timestamp ordering. |
 | Phase 3: Database & Data Integrity | PENDING | — |
 | Phase 4: Instrumented & UI Tests | PENDING | — |
 | Phase 5: Focus Timer & Foreground Service | PENDING | — |

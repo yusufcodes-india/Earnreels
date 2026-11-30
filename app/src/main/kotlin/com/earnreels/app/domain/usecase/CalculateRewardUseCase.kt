@@ -44,7 +44,8 @@ class CalculateRewardUseCase {
      * Calculates the actual awarded minutes respecting the remaining cap.
      */
     fun applyCap(requestedMinutes: Int, currentEarnedToday: Int, maxDailyCap: Int = 30): Int {
+        val safeRequested = requestedMinutes.coerceAtLeast(0)
         val remainingCap = (maxDailyCap - currentEarnedToday).coerceAtLeast(0)
-        return minOf(requestedMinutes, remainingCap)
+        return minOf(safeRequested, remainingCap)
     }
 }

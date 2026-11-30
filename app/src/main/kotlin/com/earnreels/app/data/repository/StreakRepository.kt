@@ -49,6 +49,13 @@ class StreakRepository(
         val existing = getStreakSync(habitType)
         val today = LocalDate.parse(completionDate)
 
+        if (existing.lastCompletedDate != null) {
+            val lastDate = LocalDate.parse(existing.lastCompletedDate)
+            if (today.isBefore(lastDate)) {
+                return existing
+            }
+        }
+
         val newStreakCount: Int = if (existing.lastCompletedDate != null) {
             val lastDate = LocalDate.parse(existing.lastCompletedDate)
             when {
