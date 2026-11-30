@@ -35,6 +35,7 @@
 
 ### Foreground Service (`FOREGROUND_SERVICE_SPECIAL_USE`)
 - **Type & Subtype:** `specialUse` with `PROPERTY_SPECIAL_USE_FGS_SUBTYPE` (`"Tracks uninterrupted Pomodoro focus sessions in the background"`).
+- **Why `specialUse` (type evaluation):** `shortService` is capped at 3 minutes (unsuitable for 15–60 minute focus sessions); `health` is restricted to active fitness/workout sensor tracking; `dataSync` is for network transfers. `specialUse` is the appropriate Android 14+ type for a user-initiated Pomodoro timer.
 - **Justification:** Keeps the monotonic `SystemClock.elapsedRealtime()` focus countdown accurate while the screen is off or the app is backgrounded, displaying an ongoing notification.
 
 ### Data Safety Form Answers (Verified Against Code)

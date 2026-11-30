@@ -151,7 +151,6 @@ EarnReels is built strictly on local-first and privacy-respecting foundations:
 | `FOREGROUND_SERVICE` | Normal | Maintains focus timer execution while the device screen is off. |
 | `FOREGROUND_SERVICE_SPECIAL_USE` | Special Use | Declares dedicated foreground timer functionality per Android 14+ requirements. |
 | `POST_NOTIFICATIONS` | Runtime (API 33+) | Displays live focus timer countdown in the notification shade. |
-| `SYSTEM_ALERT_WINDOW` | Special | Displays calm blocker overlay when allowance reaches zero. |
 | `BIND_ACCESSIBILITY_SERVICE` | System | Detects Instagram Reels and YouTube Shorts surfaces on screen. |
 | `RECEIVE_BOOT_COMPLETED` | Normal | Re-schedules midnight reset worker after device reboot. |
 
