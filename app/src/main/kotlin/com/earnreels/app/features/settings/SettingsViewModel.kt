@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.earnreels.app.data.local.EarnReelsDatabase
+import com.earnreels.app.data.preferences.CommitmentState
 import com.earnreels.app.data.preferences.UserPreferences
 import com.earnreels.app.domain.model.AppSettings
 import com.earnreels.app.health.HealthConnectManager
@@ -23,6 +24,9 @@ class SettingsViewModel(
 
     val settings: StateFlow<AppSettings> = preferences.appSettingsFlow
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), AppSettings())
+
+    val commitmentState: StateFlow<CommitmentState> = preferences.commitmentStateFlow
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), CommitmentState())
 
     private val _healthConnectStatus = MutableStateFlow(healthConnectManager.checkAvailability())
     val healthConnectStatus: StateFlow<HealthConnectStatus> = _healthConnectStatus.asStateFlow()
@@ -73,6 +77,18 @@ class SettingsViewModel(
     fun setStrictMode(enabled: Boolean) {
         viewModelScope.launch {
             preferences.setStrictMode(enabled)
+        }
+    }
+
+    fun enableCommitmentMode(pledge: String) {
+        viewModelScope.launch {
+            preferences.enableCommitmentMode(pledge)
+        }
+    }
+
+    fun disableCommitmentMode() {
+        viewModelScope.launch {
+            preferences.disableCommitmentMode()
         }
     }
 

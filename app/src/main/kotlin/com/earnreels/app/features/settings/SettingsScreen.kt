@@ -60,10 +60,14 @@ import com.earnreels.app.ui.theme.TextSecondary
 fun SettingsScreen(
     viewModel: SettingsViewModel,
     onBack: () -> Unit,
+    onOpenAbout: () -> Unit = {},
+    onEnableCommitment: () -> Unit = {},
+    onDisableCommitment: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
     val settings by viewModel.settings.collectAsStateWithLifecycle()
+    val commitmentState by viewModel.commitmentState.collectAsStateWithLifecycle()
     val healthConnectStatus by viewModel.healthConnectStatus.collectAsStateWithLifecycle()
     val hasHealthPermissions by viewModel.hasHealthPermissions.collectAsStateWithLifecycle()
 
@@ -325,6 +329,84 @@ fun SettingsScreen(
                     onClick = {
                         showHealthDisclosure = true
                     }
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(Spacing.xl))
+
+        // SECTION: Commitment Mode
+        SectionTitle("Commitment Mode")
+        Spacer(modifier = Modifier.height(Spacing.sm))
+
+        Card(
+            shape = CardShape,
+            colors = CardDefaults.cardColors(containerColor = CardSurface),
+            border = BorderStroke(1.dp, BorderSubtle),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(modifier = Modifier.padding(Spacing.cardPadding)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(end = Spacing.sm)
+                    ) {
+                        Text(
+                            text = "Commitment mode",
+                            style = MaterialTheme.typography.titleSmall,
+                            color = TextMain
+                        )
+                        Spacer(modifier = Modifier.height(Spacing.xs))
+                        Text(
+                            text = "Add a reflection step before disabling commitment mode inside EarnReels. You can still uninstall the app through Android Settings.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = TextSecondary
+                        )
+                    }
+                    Switch(
+                        checked = commitmentState.enabled,
+                        onCheckedChange = { wantEnabled ->
+                            if (wantEnabled) {
+                                onEnableCommitment()
+                            } else {
+                                onDisableCommitment()
+                            }
+                        },
+                        colors = SwitchDefaults.colors(
+                            checkedThumbColor = CharcoalBackground,
+                            checkedTrackColor = LimeAccent,
+                            checkedBorderColor = LimeAccent,
+                            uncheckedThumbColor = TextSecondary,
+                            uncheckedTrackColor = BorderSubtle,
+                            uncheckedBorderColor = BorderSubtle
+                        )
+                    )
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(Spacing.xl))
+
+        // SECTION: About
+        SectionTitle("About")
+        Spacer(modifier = Modifier.height(Spacing.sm))
+
+        Card(
+            shape = CardShape,
+            colors = CardDefaults.cardColors(containerColor = CardSurface),
+            border = BorderStroke(1.dp, BorderSubtle),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(modifier = Modifier.padding(Spacing.cardPadding)) {
+                SettingRow(
+                    label = "About EarnReels",
+                    value = "Version, developer & source",
+                    onClick = onOpenAbout
                 )
             }
         }
