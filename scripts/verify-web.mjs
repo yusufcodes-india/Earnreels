@@ -210,6 +210,9 @@ function verifyDistAssetsAndHtml() {
   if (fs.existsSync(distAssetsDir)) {
     for (const file of fs.readdirSync(distAssetsDir)) {
       const full = path.join(distAssetsDir, file);
+      if (file.endsWith(".css") || file.endsWith(".js")) {
+        discoveredAssetPaths.add(`/assets/${file}`);
+      }
       if (file.endsWith(".css")) {
         const css = readUtf8(full);
         check(!/https?:\/\//i.test(css), `Built CSS ${file} must not reference external URLs`);
@@ -230,6 +233,7 @@ function verifyDistAssetsAndHtml() {
 
 async function verifyConfigValidationLogic() {
   const configMod = await import(path.join(WEB_DIR, "src", "config.js"));
+  const appConfig = configMod;
   const emptyConfig = JSON.parse(readUtf8(path.join(PUBLIC_DIR, "site.config.json")));
   check(
     configMod.isReleaseAvailable(emptyConfig) === false,
@@ -245,10 +249,18 @@ async function verifyConfigValidationLogic() {
   );
   check(configMod.isValidSha256("a".repeat(64)) === true, "Valid 64-hex SHA-256 rejected");
   check(configMod.isValidSha256("not-a-hash") === false, "Invalid SHA-256 accepted");
-  check(
-    configMod.isValidCertFingerprint("AA:".repeat(31) + "BB") === true,
-    "Valid colon-separated SHA-256 cert fingerprint rejected"
-  );
+  check(appConfig.isValidCertFingerprint("AA:".repeat(31) + "BB") === true, "Valid colon-separated SHA-256 cert fingerprint rejected");
+}
+
+async function verifyCapabilityGateLogic() {
+  const caps = await import(path.join(WEB_DIR, "src", "capabilities.js"));
+  check(caps.canEnable3D({ reducedMotion: true, hasWebGL2: true, cores: 8, memory: 8 }).allowed === false, "3D must disable on reduced motion");
+  check(caps.canEnable3D({ reducedMotion: false, hasWebGL2: false, cores: 8, memory: 8 }).allowed === false, "3D must disable without WebGL2");
+  check(caps.canEnable3D({ reducedMotion: false, hasWebGL2: true, cores: 2, memory: 8 }).allowed === false, "3D must disable on < 4 CPU cores");
+  check(caps.canEnable3D({ reducedMotion: false, hasWebGL2: true, cores: 8, memory: 2 }).allowed === false, "3D must disable on < 4 GB memory");
+  check(caps.canEnable3D({ reducedMotion: false, hasWebGL2: true, cores: 8, memory: 8 }).allowed === true, "3D should enable on capable desktop");
+  check(caps.computeMaxPixelRatio(false, 3) === 2, "Desktop DPR must cap at 2");
+  check(caps.computeMaxPixelRatio(true, 3) === 1.5, "Phone DPR must cap at 1.5");
 }
 
 async function verifyDistHttpWithCsp(headersMap, extraPaths) {
@@ -312,6 +324,7 @@ async function main() {
   const headersMap = verifyVercelSecurityHeaders();
   const extraPaths = verifyDistAssetsAndHtml();
   await verifyConfigValidationLogic();
+  await verifyCapabilityGateLogic();
   await verifyDistHttpWithCsp(headersMap, extraPaths);
 
   if (failures.length > 0) {

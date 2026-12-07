@@ -410,14 +410,31 @@ p + p {
   text-align: center;
   gap: 12px;
   padding: 24px;
-  min-height: 280px;
+  min-height: 300px;
+}
+
+.hero-stage {
+  position: relative;
+  width: 240px;
+  height: 240px;
+  max-width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .hero-fallback-img {
-  width: 200px;
-  height: 200px;
+  width: 220px;
+  height: 220px;
   max-width: 100%;
   display: block;
+}
+
+.hero-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: pan-y;
 }
 
 .visual-caption {
