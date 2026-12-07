@@ -1,4 +1,4 @@
-name: Android CI
+name: Android & Web CI
 
 on:
   push:
@@ -19,14 +19,19 @@ jobs:
           distribution: temurin
           java-version: 17
 
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
 
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
 
-      - name: Run unit tests, lint, and debug build
-        run: ./gradlew testDebugUnitTest lintDebug assembleDebug
+      - name: Run unit tests, lint, debug build, and unsigned R8 release check
+        run: ./gradlew testDebugUnitTest lintDebug assembleDebug assembleRelease
 
-      - name: Build release bundle (AAB)
-        run: ./gradlew bundleRelease
+      - name: Verify APK distribution website and security headers
+        run: node scripts/verify-web.mjs
