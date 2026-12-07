@@ -1,0 +1,25 @@
+{
+  "appName": "EarnReels",
+  "version": "1.0",
+  "versionCode": 1,
+  "tag": "",
+  "apkFileName": "",
+  "apkUrl": "",
+  "sha256": "",
+  "certificateSha256": "",
+  "fileSize": "",
+  "releaseDate": "",
+  "minAndroid": "Android 10 (API 29)",
+  "repositoryUrl": "https://github.com/yusufcodes-india/Earnreels",
+  "previousRelease": {
+    "version": "",
+    "versionCode": null,
+    "tag": "",
+    "apkFileName": "",
+    "apkUrl": "",
+    "sha256": "",
+    "certificateSha256": "",
+    "fileSize": "",
+    "releaseDate": ""
+  }
+}
