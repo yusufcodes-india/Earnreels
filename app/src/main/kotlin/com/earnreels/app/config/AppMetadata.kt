@@ -10,4 +10,5 @@ object AppMetadata {
     const val DEVELOPER_NAME = "Yusuf Tarwala"
     const val GITHUB_PROFILE_URL = "https://github.com/yusufcodes-india"
     const val SOURCE_CODE_URL = "https://github.com/yusufcodes-india/Earnreels"
+    const val PRIVACY_POLICY_URL = "https://earnreels.vercel.app/privacy.html"
 }

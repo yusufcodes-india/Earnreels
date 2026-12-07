@@ -308,6 +308,17 @@ fun AboutScreen(
                     Spacer(modifier = Modifier.height(Spacing.sm))
 
                     AboutActionRow(
+                        icon = Icons.AutoMirrored.Outlined.OpenInNew,
+                        title = "Privacy policy",
+                        subtitle = "Open full privacy policy (privacy.html) in browser",
+                        onClick = { launchUrl(AppMetadata.PRIVACY_POLICY_URL) }
+                    )
+
+                    Spacer(modifier = Modifier.height(Spacing.sm))
+                    HorizontalDivider(color = BorderSubtle)
+                    Spacer(modifier = Modifier.height(Spacing.sm))
+
+                    AboutActionRow(
                         icon = Icons.Outlined.DeleteOutline,
                         title = "Uninstall EarnReels",
                         subtitle = if (commitmentEnabled) {
@@ -355,6 +366,17 @@ fun AboutScreen(
                     modifier = Modifier.defaultMinSize(minHeight = Spacing.minTouchTarget)
                 ) {
                     Text("Close", color = PrimaryText)
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = {
+                        showPrivacyDialog = false
+                        launchUrl(AppMetadata.PRIVACY_POLICY_URL)
+                    },
+                    modifier = Modifier.defaultMinSize(minHeight = Spacing.minTouchTarget)
+                ) {
+                    Text("Full policy", color = SecondaryText)
                 }
             }
         )

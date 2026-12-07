@@ -170,12 +170,15 @@ class CommitmentModeTest {
     fun `metadata links are valid https urls and missing browser handler is handled gracefully`() {
         assertTrue(AppMetadata.GITHUB_PROFILE_URL.startsWith("https://"))
         assertTrue(AppMetadata.SOURCE_CODE_URL.startsWith("https://"))
+        assertTrue(AppMetadata.PRIVACY_POLICY_URL.startsWith("https://"))
+        assertTrue(AppMetadata.PRIVACY_POLICY_URL.endsWith("/privacy.html"))
         assertEquals("https://github.com/yusufcodes-india", AppMetadata.GITHUB_PROFILE_URL)
         assertEquals("https://github.com/yusufcodes-india/Earnreels", AppMetadata.SOURCE_CODE_URL)
         assertEquals("Yusuf Tarwala", AppMetadata.DEVELOPER_NAME)
 
         assertTrue(ExternalIntentHelper.isSafeExternalUrl(AppMetadata.GITHUB_PROFILE_URL))
         assertTrue(ExternalIntentHelper.isSafeExternalUrl(AppMetadata.SOURCE_CODE_URL))
+        assertTrue(ExternalIntentHelper.isSafeExternalUrl(AppMetadata.PRIVACY_POLICY_URL))
         assertFalse(ExternalIntentHelper.isSafeExternalUrl("http://github.com"))
         assertFalse(ExternalIntentHelper.isSafeExternalUrl("javascript:alert(1)"))
         assertFalse(ExternalIntentHelper.isSafeExternalUrl("file:///etc/passwd"))
