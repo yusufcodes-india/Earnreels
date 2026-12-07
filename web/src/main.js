@@ -1,9 +1,11 @@
 import { initEntryGate } from "./gate.js";
 import { initConfig } from "./config.js";
 import { canEnable3D, collectEnvironmentCapabilities, isPhoneViewport } from "./capabilities.js";
+import { initScrollStory } from "./story.js";
 
 let hero3DController = null;
 let hero3DRequested = false;
+let storyController = null;
 
 function scheduleIdle(fn) {
   if (typeof window.requestIdleCallback === "function") {
@@ -27,6 +29,9 @@ function loadHero3DIfSupported() {
       const fallbackEl = document.getElementById("hero-fallback");
       const captionEl = document.getElementById("hero-visual-caption");
       hero3DController = mountHero3D({ stageEl, canvasEl, fallbackEl, captionEl });
+      if (hero3DController && storyController) {
+        storyController.attachHero3D(hero3DController);
+      }
     })
     .catch(() => {
       // Static hero-fallback.svg remains active if module load fails
@@ -36,7 +41,6 @@ function loadHero3DIfSupported() {
 function setupLazyHero3D() {
   const scheduleAfterLoad = () => {
     if (isPhoneViewport()) {
-      // On phones, defer 3D dynamic import until first user interaction AND browser idle
       const onFirstInteraction = () => {
         window.removeEventListener("pointerdown", onFirstInteraction);
         window.removeEventListener("keydown", onFirstInteraction);
@@ -63,10 +67,17 @@ function setupLazyHero3D() {
 function boot() {
   initEntryGate();
   initConfig();
+  storyController = initScrollStory({
+    getHero3D: () => hero3DController
+  });
   setupLazyHero3D();
 }
 
 window.addEventListener("pagehide", () => {
+  if (storyController && typeof storyController.destroy === "function") {
+    storyController.destroy();
+    storyController = null;
+  }
   if (hero3DController && typeof hero3DController.dispose === "function") {
     hero3DController.dispose();
     hero3DController = null;

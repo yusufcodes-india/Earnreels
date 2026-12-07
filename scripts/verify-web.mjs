@@ -231,6 +231,16 @@ function verifyDistAssetsAndHtml() {
   return discoveredAssetPaths;
 }
 
+async function verifyStoryScenes() {
+  const storyJs = readUtf8(path.join(WEB_DIR, "src", "story.js"));
+  for (const sceneId of ["focus", "steps", "sleep", "wallet"]) {
+    check(storyJs.includes(`id: "${sceneId}"`), `story.js missing scene '${sceneId}'`);
+  }
+  check(storyJs.includes("gsap.matchMedia()"), "story.js must use gsap.matchMedia()");
+  check(storyJs.includes("prefers-reduced-motion: reduce"), "story.js must include reduced-motion matchMedia branch");
+  check(storyJs.includes("gsap.ticker.add"), "story.js must drive updates through GSAP ticker");
+}
+
 async function verifyConfigValidationLogic() {
   const configMod = await import(path.join(WEB_DIR, "src", "config.js"));
   const appConfig = configMod;
@@ -325,6 +335,7 @@ async function main() {
   const extraPaths = verifyDistAssetsAndHtml();
   await verifyConfigValidationLogic();
   await verifyCapabilityGateLogic();
+  await verifyStoryScenes();
   await verifyDistHttpWithCsp(headersMap, extraPaths);
 
   if (failures.length > 0) {

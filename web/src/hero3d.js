@@ -136,9 +136,11 @@ export function mountHero3D({ stageEl, canvasEl, fallbackEl, captionEl }) {
 
   const sceneState = {
     spinSpeed: 0.18,
-    accentHex: 0x8ab4f8,
-    tiltOffset: 0
+    tiltOffset: 0,
+    targetScale: 1
   };
+  const targetAccentColor = new Color(0x8ab4f8);
+  const currentAccentColor = new Color(0x8ab4f8);
 
   function updateRendererSize() {
     if (disposed || contextLost) return;
@@ -184,9 +186,17 @@ export function mountHero3D({ stageEl, canvasEl, fallbackEl, captionEl }) {
     const dt = clamp((nowMs - lastTime) / 1000, 0, 0.05);
     lastTime = nowMs;
 
-    // Smooth pointer / tilt easing
-    currentRotY += (targetPointerX * 0.24 - currentRotY) * Math.min(1, dt * 6);
-    currentRotX += (-targetPointerY * 0.2 + sceneState.tiltOffset - currentRotX) * Math.min(1, dt * 6);
+    // Smooth pointer / tilt / scene state easing
+    const lerpAlpha = Math.min(1, dt * 6);
+    currentRotY += (targetPointerX * 0.24 - currentRotY) * lerpAlpha;
+    currentRotX += (-targetPointerY * 0.2 + sceneState.tiltOffset - currentRotX) * lerpAlpha;
+    currentAccentColor.lerp(targetAccentColor, lerpAlpha);
+    accentLight.color.copy(currentAccentColor);
+    arcMat.color.copy(currentAccentColor);
+    arcMat.emissive.copy(currentAccentColor);
+
+    const nextScale = rootGroup.scale.x + (sceneState.targetScale - rootGroup.scale.x) * lerpAlpha;
+    rootGroup.scale.setScalar(nextScale);
 
     rootGroup.rotation.y = currentRotY;
     rootGroup.rotation.x = currentRotX;
@@ -306,13 +316,12 @@ export function mountHero3D({ stageEl, canvasEl, fallbackEl, captionEl }) {
       }
     },
     renderTick,
-    setSceneState({ spinSpeed, accentHex, tiltOffset }) {
+    setSceneState({ spinSpeed, accentHex, tiltOffset, targetScale }) {
       if (typeof spinSpeed === "number") sceneState.spinSpeed = spinSpeed;
       if (typeof tiltOffset === "number") sceneState.tiltOffset = tiltOffset;
+      if (typeof targetScale === "number") sceneState.targetScale = targetScale;
       if (typeof accentHex === "number") {
-        accentLight.color.setHex(accentHex);
-        arcMat.color.setHex(accentHex);
-        arcMat.emissive.setHex(accentHex);
+        targetAccentColor.setHex(accentHex);
       }
     },
     dispose() {

@@ -54,100 +54,115 @@
   </header>
 
   <main id="main-content" class="container">
-    <!-- Hero -->
-    <section aria-labelledby="hero-title">
-      <div class="hero-grid">
-        <div class="card hero-card">
-          <div class="hero-kicker">
-            <img class="hero-icon-small" src="/assets/icon.svg" alt="" width="28" height="28">
-            <span>Local-First Android Focus App</span>
-          </div>
-          <h1 id="hero-title">Earn your scroll.</h1>
-          <p class="hero-subtitle">Turn uninterrupted focus, daily steps, workouts, and consistent sleep into intentional, capped Instagram Reels and YouTube Shorts time.</p>
-
-          <dl class="meta-grid" aria-label="Release summary">
-            <div class="meta-item">
-              <dt class="meta-label">Version</dt>
-              <dd id="meta-version" class="meta-value">Loading...</dd>
+    <!-- Hero + 4-Scene Scroll Story Showcase -->
+    <section id="showcase" aria-labelledby="hero-title">
+      <div class="showcase-grid">
+        <div class="showcase-copy">
+          <!-- Hero Card -->
+          <div class="card hero-card">
+            <div class="hero-kicker">
+              <img class="hero-icon-small" src="/assets/icon.svg" alt="" width="28" height="28">
+              <span>Local-First Android Focus App</span>
             </div>
-            <div class="meta-item">
-              <dt class="meta-label">APK Size</dt>
-              <dd id="meta-size" class="meta-value">Loading...</dd>
-            </div>
-            <div class="meta-item">
-              <dt class="meta-label">Release Date</dt>
-              <dd id="meta-date" class="meta-value">Loading...</dd>
-            </div>
-            <div class="meta-item">
-              <dt class="meta-label">Android</dt>
-              <dd id="meta-android" class="meta-value">Android 10 (API 29)</dd>
-            </div>
-          </dl>
+            <h1 id="hero-title">Earn your scroll.</h1>
+            <p class="hero-subtitle">Turn uninterrupted focus, daily steps, workouts, and consistent sleep into intentional, capped Instagram Reels and YouTube Shorts time.</p>
 
-          <div class="hero-actions">
-            <a id="download-apk-link" class="btn btn-primary" href="https://github.com/yusufcodes-india/Earnreels/releases" hidden>Download APK</a>
-            <button id="download-apk-disabled" class="btn" type="button" disabled>No release available yet</button>
-            <a class="btn btn-secondary" href="#install">Install Guide</a>
-            <a class="btn btn-secondary" href="https://github.com/yusufcodes-india/Earnreels" target="_blank" rel="noopener noreferrer">GitHub</a>
+            <dl class="meta-grid" aria-label="Release summary">
+              <div class="meta-item">
+                <dt class="meta-label">Version</dt>
+                <dd id="meta-version" class="meta-value">Loading...</dd>
+              </div>
+              <div class="meta-item">
+                <dt class="meta-label">APK Size</dt>
+                <dd id="meta-size" class="meta-value">Loading...</dd>
+              </div>
+              <div class="meta-item">
+                <dt class="meta-label">Release Date</dt>
+                <dd id="meta-date" class="meta-value">Loading...</dd>
+              </div>
+              <div class="meta-item">
+                <dt class="meta-label">Android</dt>
+                <dd id="meta-android" class="meta-value">Android 10 (API 29)</dd>
+              </div>
+            </dl>
+
+            <div class="hero-actions">
+              <a id="download-apk-link" class="btn btn-primary" href="https://github.com/yusufcodes-india/Earnreels/releases" hidden>Download APK</a>
+              <button id="download-apk-disabled" class="btn" type="button" disabled>No release available yet</button>
+              <a class="btn btn-secondary" href="#install">Install Guide</a>
+              <a class="btn btn-secondary" href="https://github.com/yusufcodes-india/Earnreels" target="_blank" rel="noopener noreferrer">GitHub</a>
+            </div>
+
+            <div id="release-unavailable-banner" class="status-banner status-banner-warning" role="status">
+              No release available yet. Check <a href="https://github.com/yusufcodes-india/Earnreels/releases" target="_blank" rel="noopener noreferrer">GitHub Releases</a> or build locally from source.
+            </div>
           </div>
 
-          <div id="release-unavailable-banner" class="status-banner status-banner-warning" role="status">
-            No release available yet. Check <a href="https://github.com/yusufcodes-india/Earnreels/releases" target="_blank" rel="noopener noreferrer">GitHub Releases</a> or build locally from source.
+          <!-- 4 Scroll Story Scenes -->
+          <div id="how-it-works" class="story-heading-wrap">
+            <h2 id="how-title">How it works</h2>
+            <p>Scroll or choose a stage to see how healthy routines fill your daily Reels Wallet.</p>
+          </div>
+
+          <div id="story-steps" class="story-steps">
+            <article class="card story-step is-active" data-scene="focus">
+              <span class="loop-tag">01 · Focus</span>
+              <h3>Uninterrupted Pomodoro blocks</h3>
+              <p>Run 15, 25, 45, or 60-minute focus timers grounded in monotonic elapsed time (<code>+3m</code> to <code>+10m</code>). Canceled sessions award 0 minutes to prevent reward farming.</p>
+              <p class="story-detail">Includes custom Study, Lecture, Lesson, Assignment, and Revision goals inside the Focus screen.</p>
+            </article>
+
+            <article class="card story-step" data-scene="steps">
+              <span class="loop-tag">02 · Steps &amp; Workouts</span>
+              <h3>Move in the real world</h3>
+              <p>Reach your daily step target via read-only Health Connect aggregate queries (<code>+10m</code>) or log a daily workout (<code>+15m</code>) once per day.</p>
+              <p class="story-detail">Deduplicates step counts across connected fitness apps and builds continuous habit streaks.</p>
+            </article>
+
+            <article class="card story-step" data-scene="sleep">
+              <span class="loop-tag loop-tag-sleep">03 · Sleep</span>
+              <h3>Consistent rest window</h3>
+              <p>Fall asleep within 30 minutes of your target bedtime (<code>+5m</code>) and meet your minimum sleep duration (<code>+5m</code>), checked on-device from Health Connect.</p>
+              <p class="story-detail">Merges fragmented overnight wakeups without judging sleep stages, REM cycles, or heart rate.</p>
+            </article>
+
+            <article class="card story-step" data-scene="wallet">
+              <span class="loop-tag">04 · Reels Wallet</span>
+              <h3>Capped intentional scroll</h3>
+              <p>Earned minutes deposit into a capped daily wallet (30m default cap, plus 3-day <code>+10m</code> and 7-day <code>+20m</code> streak bonuses). Unused minutes expire at midnight.</p>
+              <p class="story-detail">At 0 minutes, EarnReels presents a calm pause reminder and offers Pledge-based Commitment Mode in Settings.</p>
+            </article>
           </div>
         </div>
 
-        <div class="card hero-visual-panel">
-          <div id="hero-3d-stage" class="hero-stage">
-            <img id="hero-fallback" class="hero-fallback-img" src="/assets/hero-fallback.svg" alt="EarnReels Calm Graphite focus ring" width="220" height="220">
-            <canvas id="hero-canvas" class="hero-canvas" aria-hidden="true" hidden></canvas>
+        <!-- Sticky / Pinned Visual Stage: 3D Ring + Real Screenshot / Placeholder Mockup -->
+        <aside id="showcase-stage" class="showcase-stage" aria-label="Interactive EarnReels preview">
+          <div class="card hero-visual-panel">
+            <div id="hero-3d-stage" class="hero-stage">
+              <img id="hero-fallback" class="hero-fallback-img" src="/assets/hero-fallback.svg" alt="EarnReels Calm Graphite focus ring" width="220" height="220">
+              <canvas id="hero-canvas" class="hero-canvas" aria-hidden="true" hidden></canvas>
+            </div>
+            <p id="hero-visual-caption" class="visual-caption">Calm Graphite time ring. Runs 100% offline with zero trackers.</p>
           </div>
-          <p id="hero-visual-caption" class="visual-caption">Calm Graphite time ring. Runs 100% offline with zero trackers.</p>
-        </div>
-      </div>
-    </section>
 
-    <!-- How it works & Features -->
-    <section id="how-it-works" aria-labelledby="how-title">
-      <h2 id="how-title">How it works</h2>
-      <div class="grid-two">
-        <div class="card">
-          <span class="loop-tag">01 · Focus</span>
-          <h3>Uninterrupted Pomodoro sessions</h3>
-          <p>Run 15, 25, 45, or 60-minute focus timers backed by monotonic elapsed time (`+3m` to `+10m`). Canceled sessions award 0 minutes to prevent farming.</p>
-        </div>
-        <div class="card">
-          <span class="loop-tag">02 · Steps &amp; Workouts</span>
-          <h3>Move in the real world</h3>
-          <p>Hit your customizable daily step goal via read-only Health Connect (`+10m`) or log a daily workout (`+15m`) once per day.</p>
-        </div>
-        <div class="card">
-          <span class="loop-tag loop-tag-sleep">03 · Sleep</span>
-          <h3>Consistent rest window</h3>
-          <p>Meet your target bedtime within 30 minutes (`+5m`) and minimum sleep duration (`+5m`), evaluated on-device from Health Connect sleep records.</p>
-        </div>
-        <div class="card">
-          <span class="loop-tag">04 · Reels Wallet</span>
-          <h3>Capped scroll time</h3>
-          <p>All earned minutes deposit into a daily wallet (30m default cap). Unused balance resets at midnight. At 0 minutes, EarnReels prompts a calm pause.</p>
-        </div>
-      </div>
-    </section>
+          <div class="card phone-stage-card">
+            <div class="story-tabs" role="group" aria-label="Preview stage">
+              <button class="story-tab is-active" type="button" data-scene-tab="focus" aria-pressed="true">Focus</button>
+              <button class="story-tab" type="button" data-scene-tab="steps" aria-pressed="false">Steps</button>
+              <button class="story-tab" type="button" data-scene-tab="sleep" aria-pressed="false">Sleep</button>
+              <button class="story-tab" type="button" data-scene-tab="wallet" aria-pressed="false">Wallet</button>
+            </div>
 
-    <!-- Real App Preview Placeholder -->
-    <section id="preview" aria-labelledby="preview-title">
-      <h2 id="preview-title">Inside EarnReels</h2>
-      <div class="card preview-split">
-        <div>
-          <h3>Calm Graphite interface, built for focus</h3>
-          <p>Designed around one home question: <em>"How much Reels time do I have, and how do I earn more?"</em> Today shows your thin wallet ring and habit cards; Focus tracks custom study and lecture goals; Rewards and History show streaks without noisy gamification.</p>
-          <p>Includes Pledge-based Commitment Mode in Settings to add a voluntary reflection step before turning commitment off inside EarnReels.</p>
-        </div>
-
-        <div class="phone-placeholder-frame" role="region" aria-label="App screenshot placeholder">
-          <span class="placeholder-badge">Screenshot Placeholder</span>
-          <div class="placeholder-title">Real device screenshots pending</div>
-          <p class="placeholder-note">Add real PNG screenshots (<code>focus.png</code>, <code>steps.png</code>, <code>sleep.png</code>, <code>wallet.png</code>) to <code>web/public/screenshots/</code> before Stage 3 production deploy.</p>
-        </div>
+            <div id="story-phone-frame" class="phone-mockup-shell">
+              <img id="story-phone-img" class="phone-mockup-img" alt="EarnReels Focus timer screen" hidden>
+              <div id="story-phone-placeholder" class="phone-placeholder-inner" role="region" aria-label="App screenshot placeholder">
+                <span id="story-phone-badge" class="placeholder-badge">01 / 04 · Focus</span>
+                <div id="story-phone-title" class="placeholder-title">Uninterrupted Pomodoro blocks</div>
+                <p id="story-phone-note" class="placeholder-note">Real screenshot pending: <code>web/public/screenshots/focus.png</code> (+3m to +10m)</p>
+              </div>
+            </div>
+          </div>
+        </aside>
       </div>
     </section>
 

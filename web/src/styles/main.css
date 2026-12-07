@@ -361,17 +361,147 @@ p + p {
   margin-top: 16px;
 }
 
-/* Hero */
-.hero-grid {
+/* Showcase Grid (Hero + 4 Scroll Story Scenes + Pinned Visual Stage) */
+.showcase-grid {
   display: grid;
   grid-template-columns: 1fr;
   gap: 24px;
-  align-items: center;
+  align-items: start;
 }
 
 @media (min-width: 768px) {
-  .hero-grid {
-    grid-template-columns: 1.25fr 0.75fr;
+  .showcase-grid {
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+    gap: 28px;
+  }
+}
+
+.showcase-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.showcase-stage {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.story-heading-wrap {
+  margin-top: 12px;
+}
+
+.story-heading-wrap h2 {
+  margin-bottom: 6px;
+}
+
+.story-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.story-step {
+  transition: border-color 180ms ease, background-color 180ms ease;
+}
+
+.story-step.is-active {
+  border-color: var(--accent);
+  background-color: var(--surface-elevated);
+}
+
+.story-step[data-scene="sleep"].is-active {
+  border-color: var(--sleep);
+}
+
+.story-detail {
+  margin-top: 10px;
+  font-size: 0.875rem;
+  color: var(--text-secondary);
+}
+
+.phone-stage-card {
+  padding: 18px;
+}
+
+.story-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+@media (min-width: 420px) {
+  .story-tabs {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+  }
+}
+
+.story-tab {
+  min-height: 48px;
+  min-width: 48px;
+  padding: 8px 6px;
+  border-radius: var(--radius-control);
+  border: 1px solid var(--border);
+  background-color: var(--bg);
+  color: var(--text-secondary);
+  font-family: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.story-tab:hover {
+  color: var(--text-primary);
+  border-color: var(--text-secondary);
+}
+
+.story-tab.is-active {
+  background-color: var(--surface-elevated);
+  color: var(--text-primary);
+  border-color: var(--accent);
+}
+
+.phone-mockup-shell {
+  width: 100%;
+  max-width: 260px;
+  aspect-ratio: 9 / 19;
+  margin: 0 auto;
+  border-radius: 26px;
+  border: 1px solid var(--border);
+  background-color: var(--bg);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.phone-mockup-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.phone-placeholder-inner {
+  width: 100%;
+  height: 100%;
+  padding: 20px;
+  border: 2px dashed var(--border);
+  border-radius: 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 10px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .story-step {
+    transition: none;
   }
 }
 
