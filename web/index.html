@@ -3,207 +3,182 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>EarnReels — Direct Android APK Download</title>
-  <meta name="description" content="Earn limited Instagram Reels and YouTube Shorts time through uninterrupted focus, daily steps, workouts, and sleep routines. 100% offline Android APK.">
-  <link rel="icon" type="image/svg+xml" href="./assets/icon.svg">
-  <link rel="stylesheet" href="./styles.css">
-  <script src="./app.js" defer></script>
+  <title>EarnReels — Earn Your Scroll (Android APK)</title>
+  <meta name="description" content="Earn your scroll. Turn uninterrupted focus, daily steps, workouts, and sleep into intentional, capped Reels and Shorts time. 100% offline Android APK.">
+  <link rel="icon" type="image/svg+xml" href="/assets/icon.svg">
+  <link rel="stylesheet" href="./src/styles/main.css">
+  <script type="module" src="./src/main.js"></script>
 </head>
 <body>
   <a class="skip-link" href="#main-content">Skip to main content</a>
 
+  <!-- Entry Gate: hidden in HTML for no-JS safety, activated by gate.js with 3s auto-continue -->
+  <div id="entry-gate" class="entry-gate" role="dialog" aria-modal="true" aria-labelledby="gate-title" hidden>
+    <div class="gate-card">
+      <div class="gate-kicker">EarnReels</div>
+      <h2 id="gate-title" class="gate-title">Earn your scroll.</h2>
+      <p class="gate-sub">Focus, steps, and sleep unlock intentional Reels time.</p>
+
+      <div class="gate-ring-wrap">
+        <svg class="gate-ring-svg" viewBox="0 0 100 100" aria-hidden="true">
+          <circle class="gate-ring-track" cx="50" cy="50" r="44" />
+          <circle id="gate-ring-progress" class="gate-ring-progress" cx="50" cy="50" r="44" />
+        </svg>
+        <button id="gate-hold-btn" class="gate-hold-btn" type="button" aria-label="Hold to unlock, or press Enter">
+          Hold to unlock
+        </button>
+      </div>
+
+      <div class="gate-actions">
+        <button id="gate-tap-btn" class="btn btn-secondary" type="button">Tap to enter</button>
+        <button id="gate-skip-btn" class="btn btn-secondary" type="button">Skip</button>
+      </div>
+      <p id="gate-countdown" class="gate-countdown" aria-live="polite">Auto-continuing in 3s</p>
+    </div>
+  </div>
+
   <header class="site-header">
     <div class="container header-inner">
       <a class="brand" href="./index.html">
-        <img class="brand-icon" src="./assets/icon.svg" alt="" width="36" height="36">
+        <img class="brand-icon" src="/assets/icon.svg" alt="" width="36" height="36">
         <span>EarnReels</span>
       </a>
       <nav class="site-nav" aria-label="Primary navigation">
+        <a class="nav-link" href="#how-it-works">How it works</a>
+        <a class="nav-link" href="#download">Download</a>
         <a class="nav-link" href="#install">Install</a>
-        <a class="nav-link" href="#accessibility">Accessibility</a>
         <a class="nav-link" href="#permissions">Permissions</a>
-        <a class="nav-link" href="#verify">Verify</a>
         <a class="nav-link" href="./privacy.html">Privacy</a>
       </nav>
     </div>
   </header>
 
   <main id="main-content" class="container">
-    <!-- 1. Hero -->
+    <!-- Hero -->
     <section aria-labelledby="hero-title">
-      <div class="card hero-card">
-        <div class="hero-top">
-          <img class="hero-icon" src="./assets/icon.svg" alt="EarnReels icon" width="64" height="64">
-          <div>
-            <h1 id="hero-title">EarnReels</h1>
-            <p class="hero-subtitle">Turn healthy everyday habits into intentional, capped Reels and Shorts time.</p>
+      <div class="hero-grid">
+        <div class="card hero-card">
+          <div class="hero-kicker">
+            <img class="hero-icon-small" src="/assets/icon.svg" alt="" width="28" height="28">
+            <span>Local-First Android Focus App</span>
+          </div>
+          <h1 id="hero-title">Earn your scroll.</h1>
+          <p class="hero-subtitle">Turn uninterrupted focus, daily steps, workouts, and consistent sleep into intentional, capped Instagram Reels and YouTube Shorts time.</p>
+
+          <dl class="meta-grid" aria-label="Release summary">
+            <div class="meta-item">
+              <dt class="meta-label">Version</dt>
+              <dd id="meta-version" class="meta-value">Loading...</dd>
+            </div>
+            <div class="meta-item">
+              <dt class="meta-label">APK Size</dt>
+              <dd id="meta-size" class="meta-value">Loading...</dd>
+            </div>
+            <div class="meta-item">
+              <dt class="meta-label">Release Date</dt>
+              <dd id="meta-date" class="meta-value">Loading...</dd>
+            </div>
+            <div class="meta-item">
+              <dt class="meta-label">Android</dt>
+              <dd id="meta-android" class="meta-value">Android 10 (API 29)</dd>
+            </div>
+          </dl>
+
+          <div class="hero-actions">
+            <a id="download-apk-link" class="btn btn-primary" href="https://github.com/yusufcodes-india/Earnreels/releases" hidden>Download APK</a>
+            <button id="download-apk-disabled" class="btn" type="button" disabled>No release available yet</button>
+            <a class="btn btn-secondary" href="#install">Install Guide</a>
+            <a class="btn btn-secondary" href="https://github.com/yusufcodes-india/Earnreels" target="_blank" rel="noopener noreferrer">GitHub</a>
+          </div>
+
+          <div id="release-unavailable-banner" class="status-banner status-banner-warning" role="status">
+            No release available yet. Check <a href="https://github.com/yusufcodes-india/Earnreels/releases" target="_blank" rel="noopener noreferrer">GitHub Releases</a> or build locally from source.
           </div>
         </div>
 
-        <dl class="meta-grid" aria-label="Release details">
+        <div class="card hero-visual-panel">
+          <img class="hero-fallback-img" src="/assets/hero-fallback.svg" alt="EarnReels Calm Graphite focus ring" width="200" height="200">
+          <p class="visual-caption">Calm Graphite time ring. Runs 100% offline with zero trackers.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- How it works & Features -->
+    <section id="how-it-works" aria-labelledby="how-title">
+      <h2 id="how-title">How it works</h2>
+      <div class="grid-two">
+        <div class="card">
+          <span class="loop-tag">01 · Focus</span>
+          <h3>Uninterrupted Pomodoro sessions</h3>
+          <p>Run 15, 25, 45, or 60-minute focus timers backed by monotonic elapsed time (`+3m` to `+10m`). Canceled sessions award 0 minutes to prevent farming.</p>
+        </div>
+        <div class="card">
+          <span class="loop-tag">02 · Steps &amp; Workouts</span>
+          <h3>Move in the real world</h3>
+          <p>Hit your customizable daily step goal via read-only Health Connect (`+10m`) or log a daily workout (`+15m`) once per day.</p>
+        </div>
+        <div class="card">
+          <span class="loop-tag loop-tag-sleep">03 · Sleep</span>
+          <h3>Consistent rest window</h3>
+          <p>Meet your target bedtime within 30 minutes (`+5m`) and minimum sleep duration (`+5m`), evaluated on-device from Health Connect sleep records.</p>
+        </div>
+        <div class="card">
+          <span class="loop-tag">04 · Reels Wallet</span>
+          <h3>Capped scroll time</h3>
+          <p>All earned minutes deposit into a daily wallet (30m default cap). Unused balance resets at midnight. At 0 minutes, EarnReels prompts a calm pause.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Real App Preview Placeholder -->
+    <section id="preview" aria-labelledby="preview-title">
+      <h2 id="preview-title">Inside EarnReels</h2>
+      <div class="card preview-split">
+        <div>
+          <h3>Calm Graphite interface, built for focus</h3>
+          <p>Designed around one home question: <em>"How much Reels time do I have, and how do I earn more?"</em> Today shows your thin wallet ring and habit cards; Focus tracks custom study and lecture goals; Rewards and History show streaks without noisy gamification.</p>
+          <p>Includes Pledge-based Commitment Mode in Settings to add a voluntary reflection step before turning commitment off inside EarnReels.</p>
+        </div>
+
+        <div class="phone-placeholder-frame" role="region" aria-label="App screenshot placeholder">
+          <span class="placeholder-badge">Screenshot Placeholder</span>
+          <div class="placeholder-title">Real device screenshots pending</div>
+          <p class="placeholder-note">Add real PNG screenshots (<code>focus.png</code>, <code>steps.png</code>, <code>sleep.png</code>, <code>wallet.png</code>) to <code>web/public/screenshots/</code> before Stage 3 production deploy.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Download & Verification Card -->
+    <section id="download" aria-labelledby="download-title">
+      <h2 id="download-title">Download signed APK</h2>
+      <div class="card">
+        <dl class="meta-grid" aria-label="Download details">
           <div class="meta-item">
             <dt class="meta-label">Version</dt>
-            <dd id="meta-version" class="meta-value">Loading...</dd>
+            <dd id="dl-version" class="meta-value">Loading...</dd>
           </div>
           <div class="meta-item">
-            <dt class="meta-label">APK Size</dt>
-            <dd id="meta-size" class="meta-value">Loading...</dd>
+            <dt class="meta-label">File Size</dt>
+            <dd id="dl-size" class="meta-value">Loading...</dd>
           </div>
           <div class="meta-item">
             <dt class="meta-label">Release Date</dt>
-            <dd id="meta-date" class="meta-value">Loading...</dd>
+            <dd id="dl-date" class="meta-value">Loading...</dd>
           </div>
           <div class="meta-item">
-            <dt class="meta-label">Requires</dt>
-            <dd id="meta-android" class="meta-value">Android 10 (API 29)</dd>
+            <dt class="meta-label">Updates</dt>
+            <dd class="meta-value">Same signing key required</dd>
           </div>
         </dl>
 
         <div class="hero-actions">
-          <a id="download-apk-link" class="btn btn-primary" href="https://github.com/yusufcodes-india/Earnreels/releases" hidden>Download APK</a>
-          <button id="download-apk-disabled" class="btn" type="button" disabled>No release available yet</button>
-          <a class="btn btn-secondary" href="#verify">Verify Checksum</a>
-          <a class="btn btn-secondary" href="https://github.com/yusufcodes-india/Earnreels" target="_blank" rel="noopener noreferrer">GitHub Source</a>
+          <a id="dl-card-link" class="btn btn-primary" href="https://github.com/yusufcodes-india/Earnreels/releases" hidden>Download APK</a>
+          <button id="dl-card-disabled" class="btn" type="button" disabled>No release available yet</button>
+          <a class="btn btn-secondary" href="https://github.com/yusufcodes-india/Earnreels/releases" target="_blank" rel="noopener noreferrer">All GitHub Releases</a>
         </div>
-
-        <div id="release-unavailable-banner" class="status-banner status-banner-warning" role="status">
-          No signed release APK is published yet. Check <a href="https://github.com/yusufcodes-india/Earnreels/releases" target="_blank" rel="noopener noreferrer">GitHub Releases</a> or build locally from source.
-        </div>
-
-        <div id="rollback-box" class="rollback-box" hidden>
-          <p><strong>Need to roll back?</strong> <a id="rollback-link" href="https://github.com/yusufcodes-india/Earnreels/releases">Download previous release</a></p>
-          <p id="rollback-meta"></p>
-        </div>
-      </div>
-    </section>
-
-    <!-- 2. How it works -->
-    <section id="how-it-works" aria-labelledby="how-title">
-      <h2 id="how-title">How EarnReels works</h2>
-      <div class="grid-two">
-        <div class="card">
-          <h3>1. Build real-world habits</h3>
-          <p>Complete uninterrupted Pomodoro focus blocks (15, 25, 45, or 60 min), hit your daily step goal, log a daily workout, or keep your target sleep routine.</p>
-        </div>
-        <div class="card">
-          <h3>2. Earn capped Reels minutes</h3>
-          <p>Each completed habit adds minutes to your Reels Wallet up to a daily cap (30 min by default). Canceled focus timers earn 0 minutes.</p>
-        </div>
-        <div class="card">
-          <h3>3. Watch with intention</h3>
-          <p>Open Instagram Reels or YouTube Shorts and your earned allowance counts down in real time. Unused minutes reset at midnight.</p>
-        </div>
-        <div class="card">
-          <h3>4. Calm restraint at zero</h3>
-          <p>When your wallet reaches 0 minutes, EarnReels presents a calm reminder guiding you back to your focus timer or next habit.</p>
-        </div>
-      </div>
-    </section>
-
-    <!-- 3. Install steps -->
-    <section id="install" aria-labelledby="install-title">
-      <h2 id="install-title">How to install the APK on Android</h2>
-      <div class="card">
-        <ol class="step-list">
-          <li><strong>Download the signed APK</strong> using the Download button above on your Android phone (Android 10 or newer).</li>
-          <li><strong>Open the downloaded file</strong> from your browser's Downloads sheet or your phone's Files app.</li>
-          <li><strong>Allow browser installs:</strong> if Android shows "For your security, your phone isn't allowed to install unknown apps from this source", tap <strong>Settings</strong>, enable <strong>Allow from this source</strong>, and go back.</li>
-          <li><strong>Confirm installation:</strong> tap <strong>Install</strong>, then tap <strong>Open</strong> when installation finishes.</li>
-        </ol>
-      </div>
-    </section>
-
-    <!-- 4. Accessibility setup for sideloaded apps on Android 13+ -->
-    <section id="accessibility" aria-labelledby="accessibility-title">
-      <h2 id="accessibility-title">Accessibility setup on Android 13+ (Sideloaded APK)</h2>
-      <div class="card callout">
-        <p class="callout-title"><strong>Why Android locks Accessibility on sideloaded APKs</strong></p>
-        <p>On Android 13, 14, 15, and 16, apps installed directly via an APK file have Restricted Settings enabled by default. Android will show <em>"Restricted setting — For your security, this setting is currently unavailable"</em> until you explicitly allow it once.</p>
-      </div>
-      <div class="card">
-        <ol class="step-list">
-          <li>Open Android <strong>Settings</strong> &rarr; <strong>Apps</strong> &rarr; <strong>See all apps</strong> &rarr; <strong>EarnReels</strong>.</li>
-          <li>Tap the <strong>three-dot menu</strong> in the top-right corner and choose <strong>Allow restricted settings</strong>. Confirm with your screen lock or fingerprint.</li>
-          <li>Open EarnReels &rarr; <strong>Settings</strong> &rarr; <strong>Accessibility Permission</strong>, read the prominent disclosure, and tap <strong>Continue to Settings</strong>.</li>
-          <li>In Accessibility settings, select <strong>Downloaded apps</strong> &rarr; <strong>EarnReels</strong> and turn the service on.</li>
-        </ol>
-      </div>
-    </section>
-
-    <!-- 5. Health Connect setup -->
-    <section id="health-connect" aria-labelledby="health-title">
-      <h2 id="health-title">Health Connect setup (optional habit rewards)</h2>
-      <div class="card">
-        <ol class="step-list">
-          <li>On Android 14+, Health Connect is built into system Settings. On Android 10–13, install Google's <strong>Health Connect</strong> app first if prompted.</li>
-          <li>Open EarnReels &rarr; <strong>Settings</strong> &rarr; <strong>Health Connect Status</strong> and review the explanation dialog.</li>
-          <li>Grant <strong>read-only</strong> permission for <strong>Steps</strong> and <strong>Sleep</strong> only. EarnReels never requests write access or other health metrics.</li>
-        </ol>
-      </div>
-    </section>
-
-    <!-- 6. Permissions explained -->
-    <section id="permissions" aria-labelledby="permissions-title">
-      <h2 id="permissions-title">Permissions explained</h2>
-      <div class="card">
-        <div class="permission-row">
-          <div class="permission-name">Accessibility Service (<code>BIND_ACCESSIBILITY_SERVICE</code>)</div>
-          <p class="permission-desc">Scoped strictly to Instagram and YouTube to detect when Reels or Shorts are on screen so your earned allowance can count down and pause at zero.</p>
-        </div>
-        <div class="permission-row">
-          <div class="permission-name">Health Connect Steps &amp; Sleep (<code>READ_STEPS</code>, <code>READ_SLEEP</code>)</div>
-          <p class="permission-desc">Read-only access to daily step totals and last night's sleep duration/bedtime to unlock daily Reels rewards.</p>
-        </div>
-        <div class="permission-row">
-          <div class="permission-name">Foreground Service &amp; Notifications (<code>FOREGROUND_SERVICE_SPECIAL_USE</code>, <code>POST_NOTIFICATIONS</code>)</div>
-          <p class="permission-desc">Keeps your Pomodoro focus timer accurate while the screen is off and displays the live countdown notification.</p>
-        </div>
-        <div class="permission-row">
-          <div class="permission-name">Run at Startup (<code>RECEIVE_BOOT_COMPLETED</code>)</div>
-          <p class="permission-desc">Re-schedules the midnight allowance reset worker after your phone restarts.</p>
-        </div>
-      </div>
-
-      <div class="card callout-success">
-        <h3 class="callout-title">What EarnReels does NOT access</h3>
-        <ul class="plain-list">
-          <li><strong>No Internet permission:</strong> <code>android.permission.INTERNET</code> is completely absent from the app manifest.</li>
-          <li><strong>No screen content or keylogging:</strong> Never reads messages, passwords, keystrokes, search queries, contacts, or photos.</li>
-          <li><strong>No health writes or extra sensors:</strong> Never writes Health Connect records and never reads heart rate, calories, or sleep stages.</li>
-          <li><strong>No trackers or ads:</strong> Zero analytics SDKs, crash telemetry uploads, ad networks, or user accounts.</li>
-        </ul>
-      </div>
-    </section>
-
-    <!-- 7. Privacy summary & Honest limitations -->
-    <section id="privacy" aria-labelledby="privacy-title">
-      <h2 id="privacy-title">Privacy &amp; honest limitations</h2>
-      <div class="card">
-        <h3>100% offline, local-first design</h3>
-        <p>All focus logs, step/sleep reward states, and Commitment Mode pledges remain on your device in local Room and DataStore storage. You can erase everything anytime from <strong>Settings &rarr; Reset All Data</strong>. This download website sets zero cookies and collects zero visitor data.</p>
-        <div class="inline-actions">
-          <a class="btn btn-secondary" href="./privacy.html">Read Full Privacy Policy</a>
-        </div>
-      </div>
-
-      <div class="card callout-warning">
-        <h3 class="callout-title">Honest limitations</h3>
-        <ul class="plain-list">
-          <li><strong>Best-effort Reels/Shorts blocking:</strong> Detection depends on Instagram and YouTube app layouts, which can change without warning. Use <strong>Strict Mode</strong> in Settings if an app update breaks surface detection. Browser playback is not intercepted.</li>
-          <li><strong>Commitment Mode is not uninstall protection:</strong> It adds an intentional pledge check inside EarnReels, but does not prevent uninstalling through Android Settings or revoking permissions.</li>
-          <li><strong>No health or medical claims:</strong> Steps and sleep readings are used solely for personal habit rewards, not for medical diagnosis, health advice, or fitness assessment.</li>
-        </ul>
-      </div>
-    </section>
-
-    <!-- 8. SHA-256 verification -->
-    <section id="verify" aria-labelledby="verify-title">
-      <h2 id="verify-title">Verify APK checksum &amp; signing key</h2>
-      <div class="card">
-        <p>Before installing or updating, confirm the downloaded APK matches both the SHA-256 file checksum and the release signing certificate fingerprint below.</p>
 
         <div class="checksum-block">
-          <span class="checksum-label">APK File SHA-256</span>
+          <span class="checksum-label">APK SHA-256 Checksum</span>
           <div class="checksum-row">
             <code id="apk-sha256-value" class="code-box">Loading...</code>
             <button id="copy-apk-sha256" class="btn btn-secondary" type="button" data-copy-target="apk-sha256-value" data-copy-label="APK SHA-256" disabled>Copy SHA-256</button>
@@ -211,7 +186,7 @@
         </div>
 
         <div class="checksum-block">
-          <span class="checksum-label">Signing Certificate SHA-256 Fingerprint</span>
+          <span class="checksum-label">Release Signing Certificate SHA-256 Fingerprint</span>
           <div class="checksum-row">
             <code id="cert-sha256-value" class="code-box">Loading...</code>
             <button id="copy-cert-sha256" class="btn btn-secondary" type="button" data-copy-target="cert-sha256-value" data-copy-label="Certificate fingerprint" disabled>Copy Fingerprint</button>
@@ -219,52 +194,100 @@
         </div>
 
         <p id="copy-status" class="copy-status" aria-live="polite"></p>
-
-        <p><strong>How to verify:</strong> Run the checksum command below on macOS/Linux/Termux and verify the signing certificate with Android's <code>apksigner</code>. Future updates must be signed with the exact same release certificate.</p>
+        <p>Verify the download before installing:</p>
         <pre class="command-box"><code id="verify-command-example">sha256sum EarnReels-v&lt;version&gt;.apk</code></pre>
-      </div>
-    </section>
 
-    <!-- 9. Troubleshooting -->
-    <section id="troubleshooting" aria-labelledby="trouble-title">
-      <h2 id="trouble-title">Troubleshooting</h2>
-      <div class="card">
-        <div class="trouble-item">
-          <h3>"App not installed"</h3>
-          <p>Confirm your phone runs Android 10 (API 29) or newer, has enough free storage, and the APK download completed without truncation (verify the SHA-256 above).</p>
-        </div>
-
-        <div class="trouble-item">
-          <h3>Google Play Protect warning</h3>
-          <p>Play Protect may prompt to scan apps installed outside Google Play. Verify the APK SHA-256 and signing certificate fingerprint above match this page before choosing to scan or install.</p>
-        </div>
-
-        <div class="trouble-item">
-          <h3>Restricted setting greyed out (Android 13+)</h3>
-          <p>Go to <strong>Settings &rarr; Apps &rarr; EarnReels &rarr; three-dot menu &rarr; Allow restricted settings</strong> first, then return to Accessibility settings and enable EarnReels.</p>
-        </div>
-
-        <div class="trouble-item">
-          <h3>Health Connect missing</h3>
-          <p>On Android 10–13, install Google's Health Connect app first. EarnReels focus timers, custom study goals, and workout logging continue working normally without Health Connect.</p>
-        </div>
-
-        <div class="trouble-item">
-          <h3>Update fails ("App not installed as package conflicts")</h3>
-          <p>Android requires every update to use the <strong>exact same signing key</strong>. If you previously installed a debug build or a build signed by someone else, uninstall the old build first before installing the official signed release APK.</p>
+        <div id="rollback-box" class="rollback-box" hidden>
+          <p><strong>Previous release (rollback):</strong> <a id="rollback-link" href="https://github.com/yusufcodes-india/Earnreels/releases">Download previous release</a></p>
+          <p id="rollback-meta"></p>
         </div>
       </div>
     </section>
 
-    <!-- 10. Source Repository -->
-    <section id="source" aria-labelledby="source-title">
-      <h2 id="source-title">Open source &amp; verification</h2>
+    <!-- Install Guide -->
+    <section id="install" aria-labelledby="install-title">
+      <h2 id="install-title">Install &amp; setup guide</h2>
       <div class="card">
-        <p>Inspect the full Android source code, Gradle configuration, unit tests, and QA audit report directly in the public GitHub repository.</p>
+        <h3>Step 1: Allow browser installs &amp; install APK</h3>
+        <ol class="step-list">
+          <li>Download the signed APK on your Android phone (Android 10 / API 29 or higher).</li>
+          <li>Open the downloaded file from your browser Downloads or Files app.</li>
+          <li>If prompted, tap <strong>Settings</strong>, enable <strong>Allow from this source</strong> for your browser/Files app, and confirm <strong>Install</strong>.</li>
+        </ol>
+      </div>
+
+      <div class="card callout">
+        <h3 class="callout-title">Step 2: Enable Accessibility for sideloaded APKs (Android 13+)</h3>
+        <p>Android locks Accessibility Services for sideloaded APKs by default until you allow restricted settings once:</p>
+        <ol class="step-list">
+          <li>Open Android <strong>Settings</strong> &rarr; <strong>Apps</strong> &rarr; <strong>EarnReels</strong>.</li>
+          <li>Tap the <strong>three-dot menu</strong> in the top-right corner and select <strong>Allow restricted settings</strong>.</li>
+          <li>Return to EarnReels &rarr; <strong>Settings</strong> &rarr; <strong>Accessibility Permission</strong>, review the disclosure, and tap <strong>Continue to Settings</strong> to enable EarnReels.</li>
+        </ol>
+      </div>
+
+      <div class="card callout-sleep">
+        <h3 class="callout-title">Step 3: Health Connect (Steps &amp; Sleep read-only)</h3>
+        <ol class="step-list">
+          <li>Open EarnReels &rarr; <strong>Settings</strong> &rarr; <strong>Health Connect Status</strong> (on Android 10–13, install Google's Health Connect app if needed; Android 14+ includes it in system Settings).</li>
+          <li>Grant <strong>read-only access</strong> to <strong>Steps</strong> and <strong>Sleep</strong> only.</li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- Permissions -->
+    <section id="permissions" aria-labelledby="permissions-title">
+      <h2 id="permissions-title">Permissions explained</h2>
+      <div class="card">
+        <div class="permission-row">
+          <div class="permission-name">Accessibility Service (<code>BIND_ACCESSIBILITY_SERVICE</code>)</div>
+          <p class="permission-desc">Restricted to Instagram and YouTube packages to detect when Reels or Shorts are on screen, decrement earned minutes, and present the calm pause screen at zero balance.</p>
+        </div>
+        <div class="permission-row">
+          <div class="permission-name">Health Connect (<code>READ_STEPS</code>, <code>READ_SLEEP</code>)</div>
+          <p class="permission-desc">Reads daily step aggregates and previous-night sleep duration/bedtime on-device to unlock habit rewards.</p>
+        </div>
+        <div class="permission-row">
+          <div class="permission-name">Foreground Service &amp; Notifications (<code>FOREGROUND_SERVICE_SPECIAL_USE</code>, <code>POST_NOTIFICATIONS</code>)</div>
+          <p class="permission-desc">Keeps your Pomodoro focus timer running accurately with the screen locked and displays the timer notification.</p>
+        </div>
+        <div class="permission-row">
+          <div class="permission-name">Boot Completed (<code>RECEIVE_BOOT_COMPLETED</code>)</div>
+          <p class="permission-desc">Restores the midnight allowance reset schedule after restarting your phone.</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>What EarnReels does NOT access</h3>
+        <ul class="plain-list">
+          <li><strong>No Internet permission:</strong> <code>android.permission.INTERNET</code> is not declared. Zero network traffic leaves your phone.</li>
+          <li><strong>No personal content or keylogging:</strong> Never reads messages, passwords, keystrokes, contacts, or photos.</li>
+          <li><strong>No health write permissions or extra metrics:</strong> Never writes Health Connect data or reads heart rate, calories, or sleep stages.</li>
+          <li><strong>No trackers, accounts, or ads:</strong> Zero analytics SDKs, ad networks, or cloud accounts.</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- Privacy & Honest Limitations -->
+    <section id="privacy" aria-labelledby="privacy-title">
+      <h2 id="privacy-title">Privacy &amp; honest limitations</h2>
+      <div class="card">
+        <h3>100% on-device privacy</h3>
+        <p>All focus logs, Health Connect checks, and Commitment Mode pledges stay locally on your phone with cloud backup disabled. You can wipe all stored data anytime via <strong>Settings &rarr; Reset All Data</strong>. This site collects zero visitor data and sets no cookies.</p>
         <div class="inline-actions">
-          <a class="btn btn-primary" href="https://github.com/yusufcodes-india/Earnreels" target="_blank" rel="noopener noreferrer">View Repository on GitHub</a>
-          <a class="btn btn-secondary" href="https://github.com/yusufcodes-india/Earnreels/releases" target="_blank" rel="noopener noreferrer">All Releases</a>
+          <a class="btn btn-secondary" href="./privacy.html">Read Full Privacy Policy</a>
+          <a class="btn btn-secondary" href="https://github.com/yusufcodes-india/Earnreels" target="_blank" rel="noopener noreferrer">Inspect Source on GitHub</a>
         </div>
+      </div>
+
+      <div class="card callout-warning">
+        <h3 class="callout-title">Honest limitations</h3>
+        <ul class="plain-list">
+          <li><strong>Best-effort blocking:</strong> Surface detection depends on Instagram and YouTube app layouts, which can change on app updates (Strict Mode blocks the full app as a fallback; browser playback is not intercepted).</li>
+          <li><strong>Commitment Mode is not uninstall protection:</strong> It adds a reflection pledge inside EarnReels, and does not prevent uninstalling the app through Android Settings.</li>
+          <li><strong>No health or medical claims:</strong> Steps and sleep data act purely as habit triggers for Reels time, never as medical or health advice.</li>
+          <li><strong>Updates require the same signing key:</strong> Installing an APK signed with a different certificate fails unless you uninstall the existing build first.</li>
+        </ul>
       </div>
     </section>
   </main>

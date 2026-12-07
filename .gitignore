@@ -18,3 +18,5 @@ local.properties
 *.keystore
 keystore.properties
 release-out/
+web/node_modules/
+web/dist/

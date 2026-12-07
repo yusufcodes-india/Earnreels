@@ -16,7 +16,7 @@ ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT_DIR"
 
 REPO_SLUG="yusufcodes-india/Earnreels"
-SITE_CONFIG_PATH="$ROOT_DIR/web/site.config.json"
+SITE_CONFIG_PATH="$ROOT_DIR/web/public/site.config.json"
 BUILD_GRADLE_PATH="$ROOT_DIR/app/build.gradle.kts"
 KEYSTORE_PROPS_PATH="$ROOT_DIR/keystore.properties"
 RELEASE_OUT_DIR="$ROOT_DIR/release-out"

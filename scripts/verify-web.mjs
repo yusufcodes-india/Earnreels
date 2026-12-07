@@ -2,15 +2,14 @@
 import fs from "node:fs";
 import path from "node:path";
 import http from "node:http";
+import { execSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { createRequire } from "node:module";
 
-const require = createRequire(import.meta.url);
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
-
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT_DIR = path.resolve(__dirname, "..");
 const WEB_DIR = path.join(ROOT_DIR, "web");
+const PUBLIC_DIR = path.join(WEB_DIR, "public");
+const DIST_DIR = path.join(WEB_DIR, "dist");
 const GRADLE_FILE = path.join(ROOT_DIR, "app", "build.gradle.kts");
 const GITIGNORE_FILE = path.join(ROOT_DIR, ".gitignore");
 
@@ -26,28 +25,34 @@ function readUtf8(filePath) {
   return fs.readFileSync(filePath, "utf8");
 }
 
+function runViteBuild() {
+  execSync("npm --prefix web run build", { cwd: ROOT_DIR, stdio: "inherit" });
+}
+
 function verifyRequiredFiles() {
-  const required = [
-    "index.html",
-    "privacy.html",
-    "styles.css",
-    "app.js",
+  const requiredPublic = [
     "site.config.json",
-    "vercel.json",
     "assets/icon.svg",
+    "assets/hero-fallback.svg",
     "fonts/inter-latin-400-normal.woff2",
     "fonts/inter-latin-500-normal.woff2",
     "fonts/inter-latin-600-normal.woff2",
     "fonts/inter-latin-700-normal.woff2"
   ];
-  for (const rel of required) {
-    check(fs.existsSync(path.join(WEB_DIR, rel)), `Missing required web file: web/${rel}`);
+  for (const rel of requiredPublic) {
+    check(fs.existsSync(path.join(PUBLIC_DIR, rel)), `Missing public asset: web/public/${rel}`);
+    check(fs.existsSync(path.join(DIST_DIR, rel)), `Missing built public asset: web/dist/${rel}`);
   }
+
+  for (const html of ["index.html", "privacy.html"]) {
+    check(fs.existsSync(path.join(DIST_DIR, html)), `Missing built HTML: web/dist/${html}`);
+  }
+  check(fs.existsSync(path.join(WEB_DIR, "vercel.json")), "Missing web/vercel.json");
 }
 
 function verifyGitignore() {
   const gitignore = readUtf8(GITIGNORE_FILE).split(/\r?\n/).map((l) => l.trim());
-  for (const pattern of ["*.jks", "*.keystore", "keystore.properties"]) {
+  for (const pattern of ["*.jks", "*.keystore", "keystore.properties", "web/node_modules/", "web/dist/"]) {
     check(gitignore.includes(pattern), `.gitignore must ignore ${pattern}`);
   }
 }
@@ -58,7 +63,7 @@ function verifyConfigMatchesGradle() {
   const versionCodeMatch = gradle.match(/versionCode\s*=\s*(\d+)/);
   check(versionNameMatch && versionCodeMatch, "Could not parse versionName/versionCode from app/build.gradle.kts");
 
-  const config = JSON.parse(readUtf8(path.join(WEB_DIR, "site.config.json")));
+  const config = JSON.parse(readUtf8(path.join(PUBLIC_DIR, "site.config.json")));
   if (versionNameMatch && versionCodeMatch) {
     check(
       config.version === versionNameMatch[1],
@@ -75,9 +80,10 @@ function verifyConfigMatchesGradle() {
     "site.config.json must contain previousRelease object for rollback"
   );
 
-  // Ensure no APK binaries are bundled in web/
+  // Ensure no APK/AAB binaries exist in web/
   const walk = (dir) => {
     for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      if (entry.name === "node_modules") continue;
       const full = path.join(dir, entry.name);
       if (entry.isDirectory()) {
         walk(full);
@@ -91,6 +97,8 @@ function verifyConfigMatchesGradle() {
 
 function verifyVercelSecurityHeaders() {
   const vercel = JSON.parse(readUtf8(path.join(WEB_DIR, "vercel.json")));
+  check(vercel.buildCommand === "npm run build", "web/vercel.json buildCommand must be 'npm run build'");
+  check(vercel.outputDirectory === "dist", "web/vercel.json outputDirectory must be 'dist'");
   check(Array.isArray(vercel.headers) && vercel.headers.length > 0, "web/vercel.json must define headers");
 
   const allHeaders = new Map();
@@ -102,6 +110,7 @@ function verifyVercelSecurityHeaders() {
 
   const csp = allHeaders.get("content-security-policy") || "";
   check(csp.includes("default-src 'self'"), "CSP must include default-src 'self'");
+  check(csp.includes("img-src 'self' data:"), "CSP must include img-src 'self' data:");
   check(!csp.includes("'unsafe-inline'"), "CSP must not allow 'unsafe-inline'");
   check(!/https?:\/\//i.test(csp), "CSP must not reference external CDN origins");
   check(allHeaders.get("x-content-type-options") === "nosniff", "Missing X-Content-Type-Options: nosniff");
@@ -111,29 +120,43 @@ function verifyVercelSecurityHeaders() {
   return allHeaders;
 }
 
-function verifyHtmlAndCss() {
-  const htmlFiles = ["index.html", "privacy.html"];
-  for (const file of htmlFiles) {
-    const filePath = path.join(WEB_DIR, file);
-    const content = readUtf8(filePath);
+function resolveDistAsset(refPath) {
+  const clean = refPath.split("?")[0].split("#")[0];
+  if (clean.startsWith("/")) {
+    return path.join(DIST_DIR, clean.slice(1));
+  }
+  return path.resolve(DIST_DIR, clean);
+}
 
-    // Forbid inline scripts, inline styles, and inline event handlers under strict CSP
-    check(!/<script(?![^>]*\bsrc=)/i.test(content), `${file} must not contain inline <script> blocks`);
-    check(!/\sstyle\s*=/i.test(content), `${file} must not contain inline style= attributes`);
-    check(!/\son[a-z]+\s*=/i.test(content), `${file} must not contain inline event handlers`);
+function verifyDistAssetsAndHtml() {
+  const discoveredAssetPaths = new Set();
 
-    // Forbid external script/stylesheet/font/img resources
+  for (const file of ["index.html", "privacy.html"]) {
+    const content = readUtf8(path.join(DIST_DIR, file));
+
+    // Strict CSP checks on production HTML output
+    check(!/<script(?![^>]*\bsrc=)/i.test(content), `dist/${file} must not contain inline <script> blocks`);
+    check(!/\sstyle\s*=/i.test(content), `dist/${file} must not contain inline style= attributes`);
+    check(!/\son[a-z]+\s*=/i.test(content), `dist/${file} must not contain inline event handlers`);
+
+    // Ensure no data: URI inlined assets and no external CDNs
     const resourceAttrs = [...content.matchAll(/<(?:script|link|img)\b[^>]*\b(?:src|href)\s*=\s*"([^"]+)"/gi)];
     for (const match of resourceAttrs) {
       const target = match[1];
-      check(!/^https?:\/\//i.test(target) && !target.startsWith("//"), `${file} loads external asset URL: ${target}`);
+      check(!/^https?:\/\//i.test(target) && !target.startsWith("//"), `dist/${file} loads external asset URL: ${target}`);
+      check(!target.startsWith("data:"), `dist/${file} contains inlined data URI (assetsInlineLimit must be 0): ${target}`);
       if (!target.startsWith("#")) {
-        const resolved = path.resolve(WEB_DIR, target.split("#")[0]);
-        check(fs.existsSync(resolved), `${file} broken local asset reference: ${target}`);
+        const resolved = resolveDistAsset(target);
+        check(fs.existsSync(resolved), `dist/${file} broken local asset reference: ${target}`);
+        if (target.startsWith("/")) {
+          discoveredAssetPaths.add(target);
+        } else {
+          discoveredAssetPaths.add("/" + target.replace(/^\.\//, ""));
+        }
       }
     }
 
-    // Check internal <a href="..."> links and external link safety
+    // Internal links & anchors + safe external HTTPS links
     const anchors = [...content.matchAll(/<a\b([^>]*)>/gi)];
     for (const anchorMatch of anchors) {
       const attrs = anchorMatch[1];
@@ -141,82 +164,94 @@ function verifyHtmlAndCss() {
       if (!hrefMatch) continue;
       const href = hrefMatch[1];
       if (/^https?:\/\//i.test(href)) {
-        check(href.startsWith("https://"), `${file} external link must use HTTPS: ${href}`);
+        check(href.startsWith("https://"), `dist/${file} external link must use HTTPS: ${href}`);
         if (/\btarget\s*=\s*"_blank"/i.test(attrs)) {
-          check(/\brel\s*=\s*"[^"]*noopener[^"]*"/i.test(attrs), `${file} external _blank link missing rel="noopener": ${href}`);
+          check(/\brel\s*=\s*"[^"]*noopener[^"]*"/i.test(attrs), `dist/${file} external _blank link missing rel="noopener": ${href}`);
         }
       } else if (!href.startsWith("#") && !href.startsWith("mailto:")) {
         const [relPath, hash] = href.split("#");
-        const targetPath = path.resolve(WEB_DIR, relPath);
-        check(fs.existsSync(targetPath), `${file} broken internal link: ${href}`);
+        const targetPath = resolveDistAsset(relPath);
+        check(fs.existsSync(targetPath), `dist/${file} broken internal link: ${href}`);
         if (hash && fs.existsSync(targetPath) && targetPath.endsWith(".html")) {
           const targetHtml = readUtf8(targetPath);
-          check(targetHtml.includes(`id="${hash}"`), `${file} broken anchor #${hash} in ${relPath}`);
+          check(targetHtml.includes(`id="${hash}"`), `dist/${file} broken anchor #${hash} in ${relPath}`);
         }
       } else if (href.startsWith("#")) {
         const hash = href.slice(1);
-        check(content.includes(`id="${hash}"`), `${file} broken same-page anchor #${hash}`);
+        check(content.includes(`id="${hash}"`), `dist/${file} broken same-page anchor #${hash}`);
       }
     }
   }
 
-  // Required content checks on index.html (strip HTML tags so inline emphasis doesn't split phrases)
-  const indexHtml = readUtf8(path.join(WEB_DIR, "index.html"));
-  const indexPlainText = indexHtml.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
-  const requiredPhrases = [
-    "Allow restricted settings",
+  // Required Stage 1 copy & disclosures on built index.html
+  const indexHtml = readUtf8(path.join(DIST_DIR, "index.html"));
+  const indexPlain = indexHtml.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").toLowerCase();
+  for (const phrase of [
+    "hold to unlock",
+    "skip",
+    "earn your scroll.",
+    "allow restricted settings",
     "three-dot menu",
     "same signing key",
     "best-effort",
     "does not prevent",
-    "No health or medical claims",
-    "SHA-256",
-    "Health Connect",
+    "no health or medical claims",
+    "sha-256",
+    "health connect",
     "./privacy.html",
-    "https://github.com/yusufcodes-india/Earnreels"
-  ];
-  for (const phrase of requiredPhrases) {
-    const haystack = phrase.startsWith("./") || phrase.startsWith("https://") ? indexHtml : indexPlainText;
-    check(haystack.toLowerCase().includes(phrase.toLowerCase()), `index.html missing required content: ${phrase}`);
+    "https://github.com/yusufcodes-india/earnreels"
+  ]) {
+    const haystack = phrase.startsWith("./") || phrase.startsWith("https://") ? indexHtml.toLowerCase() : indexPlain;
+    check(haystack.includes(phrase), `dist/index.html missing required content: ${phrase}`);
   }
 
-  // Check CSS font references are strictly local
-  const css = readUtf8(path.join(WEB_DIR, "styles.css"));
-  check(!/https?:\/\//i.test(css), "styles.css must not contain external URLs");
-  for (const urlMatch of css.matchAll(/url\(["']?([^"')]+)["']?\)/gi)) {
-    const assetPath = path.resolve(WEB_DIR, urlMatch[1]);
-    check(fs.existsSync(assetPath), `styles.css broken url() asset: ${urlMatch[1]}`);
+  // Check built CSS and JS files in dist/assets/
+  const distAssetsDir = path.join(DIST_DIR, "assets");
+  if (fs.existsSync(distAssetsDir)) {
+    for (const file of fs.readdirSync(distAssetsDir)) {
+      const full = path.join(distAssetsDir, file);
+      if (file.endsWith(".css")) {
+        const css = readUtf8(full);
+        check(!/https?:\/\//i.test(css), `Built CSS ${file} must not reference external URLs`);
+        check(!/url\(["']?data:/i.test(css), `Built CSS ${file} must not inline data: URIs`);
+        for (const urlMatch of css.matchAll(/url\(["']?([^"')]+)["']?\)/gi)) {
+          const resolved = resolveDistAsset(urlMatch[1]);
+          check(fs.existsSync(resolved), `Built CSS ${file} broken url() asset: ${urlMatch[1]}`);
+        }
+      } else if (file.endsWith(".js")) {
+        const js = readUtf8(full);
+        check(!/fonts\.googleapis|cdn\.|unpkg\.com|jsdelivr/i.test(js), `Built JS ${file} must not reference external CDNs`);
+      }
+    }
   }
 
-  // Check app.js has no external CDN URLs other than the GitHub repo URL prefix
-  const appJs = readUtf8(path.join(WEB_DIR, "app.js"));
-  check(!/fonts\.googleapis|cdn\.|unpkg\.com|jsdelivr/i.test(appJs), "app.js must not reference external CDNs");
+  return discoveredAssetPaths;
 }
 
-function verifyAppJsBehavior() {
-  const appLogic = require(path.join(WEB_DIR, "app.js"));
-  const emptyConfig = JSON.parse(readUtf8(path.join(WEB_DIR, "site.config.json")));
+async function verifyConfigValidationLogic() {
+  const configMod = await import(path.join(WEB_DIR, "src", "config.js"));
+  const emptyConfig = JSON.parse(readUtf8(path.join(PUBLIC_DIR, "site.config.json")));
   check(
-    appLogic.isReleaseAvailable(emptyConfig) === false,
+    configMod.isReleaseAvailable(emptyConfig) === false,
     "Default empty site.config.json should report release unavailable"
   );
   check(
-    appLogic.isValidReleaseUrl("https://github.com/yusufcodes-india/Earnreels/releases/download/v1.0/EarnReels-v1.0.apk") === true,
+    configMod.isValidReleaseUrl("https://github.com/yusufcodes-india/Earnreels/releases/download/v1.0/EarnReels-v1.0.apk") === true,
     "Valid GitHub Release asset URL rejected"
   );
   check(
-    appLogic.isValidReleaseUrl("https://evil.example.com/EarnReels.apk") === false,
+    configMod.isValidReleaseUrl("https://evil.example.com/EarnReels.apk") === false,
     "Untrusted APK download URL must be rejected"
   );
-  check(appLogic.isValidSha256("a".repeat(64)) === true, "Valid 64-hex SHA-256 rejected");
-  check(appLogic.isValidSha256("not-a-hash") === false, "Invalid SHA-256 accepted");
+  check(configMod.isValidSha256("a".repeat(64)) === true, "Valid 64-hex SHA-256 rejected");
+  check(configMod.isValidSha256("not-a-hash") === false, "Invalid SHA-256 accepted");
   check(
-    appLogic.isValidCertFingerprint(("AA:".repeat(31) + "BB")) === true,
+    configMod.isValidCertFingerprint("AA:".repeat(31) + "BB") === true,
     "Valid colon-separated SHA-256 cert fingerprint rejected"
   );
 }
 
-async function verifyLocalHttpServing(headersMap) {
+async function verifyDistHttpWithCsp(headersMap, extraPaths) {
   const mimeTypes = {
     ".html": "text/html; charset=utf-8",
     ".css": "text/css; charset=utf-8",
@@ -229,8 +264,8 @@ async function verifyLocalHttpServing(headersMap) {
   const server = http.createServer((req, res) => {
     const reqUrl = (req.url || "/").split("?")[0];
     const rel = reqUrl === "/" ? "index.html" : reqUrl.replace(/^\/+/, "");
-    const filePath = path.resolve(WEB_DIR, rel);
-    if (!filePath.startsWith(WEB_DIR) || !fs.existsSync(filePath) || fs.statSync(filePath).isDirectory()) {
+    const filePath = path.resolve(DIST_DIR, rel);
+    if (!filePath.startsWith(DIST_DIR) || !fs.existsSync(filePath) || fs.statSync(filePath).isDirectory()) {
       res.writeHead(404);
       res.end("Not Found");
       return;
@@ -248,23 +283,21 @@ async function verifyLocalHttpServing(headersMap) {
   const baseUrl = `http://127.0.0.1:${port}`;
 
   try {
-    const paths = [
+    const paths = new Set([
       "/",
       "/index.html",
       "/privacy.html",
-      "/styles.css",
-      "/app.js",
       "/site.config.json",
       "/assets/icon.svg",
-      "/fonts/inter-latin-400-normal.woff2"
-    ];
+      "/assets/hero-fallback.svg",
+      "/fonts/inter-latin-400-normal.woff2",
+      ...extraPaths
+    ]);
     for (const p of paths) {
       const resp = await fetch(baseUrl + p);
-      check(resp.status === 200, `Local HTTP check failed for ${p}: status ${resp.status}`);
-      check(
-        (resp.headers.get("content-security-policy") || "").includes("default-src 'self'"),
-        `Missing CSP header on HTTP response for ${p}`
-      );
+      check(resp.status === 200, `Production dist HTTP check failed for ${p}: status ${resp.status}`);
+      const csp = resp.headers.get("content-security-policy") || "";
+      check(csp.includes("default-src 'self'"), `Missing CSP header on HTTP response for ${p}`);
     }
   } finally {
     await new Promise((resolve) => server.close(resolve));
@@ -272,13 +305,14 @@ async function verifyLocalHttpServing(headersMap) {
 }
 
 async function main() {
+  runViteBuild();
   verifyRequiredFiles();
   verifyGitignore();
   verifyConfigMatchesGradle();
   const headersMap = verifyVercelSecurityHeaders();
-  verifyHtmlAndCss();
-  verifyAppJsBehavior();
-  await verifyLocalHttpServing(headersMap);
+  const extraPaths = verifyDistAssetsAndHtml();
+  await verifyConfigValidationLogic();
+  await verifyDistHttpWithCsp(headersMap, extraPaths);
 
   if (failures.length > 0) {
     console.error("Web verification FAILED:");
@@ -288,7 +322,7 @@ async function main() {
     process.exit(1);
   }
 
-  console.log("Web verification PASSED: assets, links, CSP headers, .gitignore, config sync, and fallback behavior verified.");
+  console.log("Web verification PASSED: Vite dist build, assetsInlineLimit=0, links, strict CSP headers, .gitignore, config sync, and fallback logic verified.");
 }
 
 main().catch((err) => {

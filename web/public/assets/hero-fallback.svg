@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="320" viewBox="0 0 320 320" role="img" aria-label="EarnReels Calm Graphite focus ring">
+  <rect width="320" height="320" rx="32" fill="#101113" />
+  <circle cx="160" cy="160" r="118" fill="none" stroke="#26292D" stroke-width="2" />
+  <circle cx="160" cy="160" r="96" fill="none" stroke="#17191C" stroke-width="14" />
+  <path d="M160,64 A96,96 0 1,1 64,160" fill="none" stroke="#8AB4F8" stroke-width="8" stroke-linecap="round" />
+  <circle cx="160" cy="160" r="64" fill="#17191C" stroke="#26292D" stroke-width="1.5" />
+  <path d="M160,126 V160 H184" fill="none" stroke="#EDEDED" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" />
+</svg>
