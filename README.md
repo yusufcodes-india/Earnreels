@@ -201,3 +201,68 @@ app/build/outputs/apk/debug/app-debug.apk
 ```bash
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
+
+---
+
+## Direct APK Distribution Website (Vercel)
+
+The static APK download and installation guide lives in `web/` (`index.html`, `privacy.html`, `styles.css`, `app.js`, `site.config.json`, `vercel.json`, and locally bundled Inter fonts under `web/fonts/`). No analytics, cookies, trackers, or external CDNs are used, and no `.apk` binary is committed to Git or bundled into the Vercel deployment.
+
+### Deploying to Vercel
+
+1. Import `yusufcodes-india/Earnreels` in the Vercel dashboard.
+2. Under **Project Settings → General → Root Directory**, set the Root Directory to **`web`**.
+3. Set **Framework Preset** to **Other** (no build command or extra output directory is needed; `web/` serves directly with security headers from `web/vercel.json`).
+4. Deploy. Once your production URL is live, confirm `AppMetadata.PRIVACY_POLICY_URL` in [AppMetadata.kt](app/src/main/kotlin/com/earnreels/app/config/AppMetadata.kt) matches your `https://<your-vercel-domain>/privacy.html` URL.
+
+### Verify Web Assets & Security Locally
+
+```bash
+node scripts/verify-web.mjs
+```
+
+---
+
+## Release Workflow & Keystore Handling
+
+### Keystore Setup & Backup
+
+Generate a release keystore **outside the repository** (for example `~/keystores/earnreels-release.jks`):
+
+```bash
+keytool -genkeypair -v \
+  -keystore ~/keystores/earnreels-release.jks \
+  -alias earnreels-release \
+  -keyalg RSA -keysize 2048 -validity 10000
+```
+
+> **Important — Back Up Your Keystore Safely:** Android requires every future APK update to be signed with the **exact same release certificate**. Back up your `.jks`/`.keystore` file and passwords in an encrypted password manager or offline backup. If you lose your release keystore, existing users will not be able to install updates over their current app without uninstalling first.
+
+`.gitignore` blocks `*.jks`, `*.keystore`, `keystore.properties`, and `release-out/` so signing keys are never committed. Provide signing credentials via either:
+- Environment variables: `EARNREELS_KEYSTORE_PATH`, `EARNREELS_KEYSTORE_PASSWORD`, `EARNREELS_KEY_ALIAS`, `EARNREELS_KEY_PASSWORD`
+- Or a local gitignored `keystore.properties` file at the repo root (`storeFile`, `storePassword`, `keyAlias`, `keyPassword`).
+
+### Publishing a Signed APK Release
+
+Run the release script (requires `apksigner`, `keytool`, and either authenticated `gh` CLI or `GH_TOKEN`/`GITHUB_TOKEN`):
+
+```bash
+./scripts/release-apk.sh
+```
+
+The script executes strictly in order and aborts without touching `web/site.config.json` if any check fails:
+1. Validates signing secrets (without printing them) and verifies `.gitignore`.
+2. Rejects any `CN=Android Debug` certificate.
+3. Runs unit tests, lint, and builds the signed release APK (`assembleRelease`).
+4. Verifies the APK signature and certificate digest with `apksigner`.
+5. Computes the APK SHA-256 checksum and file size.
+6. Creates the GitHub Release and uploads `EarnReels-v<version>.apk`.
+7. Downloads the uploaded asset URL, checks HTTP `200`, and verifies the downloaded SHA-256 matches.
+8. Updates `web/site.config.json` (preserving the prior release in `previousRelease` for rollback).
+
+### How to Update the App Version
+
+1. Increment `versionCode` (by 1) and update `versionName` in `app/build.gradle.kts`.
+2. Update `"version"` and `"versionCode"` in `web/site.config.json` to match `app/build.gradle.kts` (enforced by `scripts/verify-web.mjs` and CI).
+3. Run `./scripts/release-apk.sh` to build, verify, upload the GitHub Release asset, and populate `web/site.config.json`.
+4. Run `node scripts/verify-web.mjs`, commit `app/build.gradle.kts` and `web/site.config.json`, and push to trigger Vercel deployment.
