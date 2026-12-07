@@ -31,7 +31,7 @@ for (const name of REQUIRED_NAMES) {
 
 if (missing.length > 0) {
   const isStrictProduction =
-    process.env.VERCEL === "1" || process.env.REQUIRE_SCREENSHOTS === "1";
+    process.env.VERCEL_ENV === "production" || process.env.REQUIRE_SCREENSHOTS === "1";
 
   const message =
     `Screenshot placeholder check: missing real EarnReels screenshots in web/public/screenshots/: ` +

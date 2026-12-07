@@ -29,8 +29,8 @@ These build and header settings are also encoded in [web/vercel.json](web/vercel
 ## Real Screenshot Gate Before Production Deploy
 
 - Real device screenshots belong in `web/public/screenshots/` (`focus.png`, `steps.png`, `sleep.png`, `wallet.png`).
-- Running `npm --prefix web run build` locally warns while placeholders remain so development and preview testing can proceed.
-- Running on Vercel (`VERCEL=1 npm run build`) or running `npm --prefix web run build:prod` (`REQUIRE_SCREENSHOTS=1`) **fails the build** if placeholders remain.
+- Running `npm --prefix web run build` locally or on a Vercel **Preview** (`VERCEL_ENV=preview`) warns while placeholders remain so development and preview testing can proceed.
+- Running a Vercel **Production** build (`VERCEL_ENV=production npm run build`) or running `npm --prefix web run build:prod` (`REQUIRE_SCREENSHOTS=1`) **fails the build** if placeholders remain.
 
 ---
 
