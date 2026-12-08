@@ -75,11 +75,12 @@ EarnReels is built on a minimal, calm, premium dark **"Calm Graphite"** design l
 
 ### Goals & Limits (`Settings → Goals & Limits`)
 - Dedicated sub-screen with preset chips plus **Custom** inputs, inline validation, and live reward previews:
-  - **Daily Step Goal**: `3,000–30,000` steps (500-step increments; default `8,000`).
-  - **Target Bedtime**: any time of day via Material 3 `TimePicker` (default `11:00 PM`).
-  - **Bedtime Tolerance**: `10–90` minutes (5-minute increments; default `30m`).
-  - **Minimum Sleep Duration**: `5h–12h` (15-minute increments; default `7h`).
-  - **Daily Allowance Cap**: `10–120` minutes (5-minute increments; default `30m`). Lowering the cap limits future awards without removing minutes already earned today.
+  - **Daily Step Goal**: `3,000–30,000` steps (500-step increments; default `8,000`). Raising takes effect immediately; lowering takes effect tomorrow.
+  - **Target Bedtime**: any time of day via Material 3 `TimePicker` (default `11:00 PM`). Any change takes effect tomorrow.
+  - **Bedtime Tolerance**: `10–90` minutes (5-minute increments; default `30m`). Lowering takes effect immediately; raising takes effect tomorrow.
+  - **Minimum Sleep Duration**: `5h–12h` (15-minute increments; default `7h`). Raising takes effect immediately; lowering takes effect tomorrow.
+  - **Daily Allowance Cap**: `10–120` minutes (5-minute increments; default `30m`). Lowering takes effect immediately (without removing minutes already earned today); raising takes effect tomorrow.
+- **Easier goals start tomorrow**: Making any goal stricter applies immediately, while making a goal easier (or changing target bedtime) is saved as a pending change that promotes automatically at midnight (except during first-time setup on a fresh install, which applies immediately). Pending changes display `Today: X / From tomorrow: Y` with a **Cancel** option.
 
 ### Commitment Mode & About Screen
 - **About Screen (`Settings → About`)**: Displays the EarnReels icon, runtime version name/code, developer attribution (Yusuf Tarwala), public links to the GitHub profile and source repository (`https://github.com/yusufcodes-india/Earnreels`) opened in your external browser, privacy information, and an optional secondary **Uninstall EarnReels** action.
