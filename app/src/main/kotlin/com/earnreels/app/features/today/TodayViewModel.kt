@@ -92,6 +92,9 @@ class TodayViewModel(
     val sleepSyncMetadata: StateFlow<SleepSyncMetadata> = preferences.sleepSyncMetadataFlow
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), SleepSyncMetadata())
 
+    private val _stepsHealthState = MutableStateFlow<SleepSyncState?>(null)
+    val stepsHealthState: StateFlow<SleepSyncState?> = _stepsHealthState.asStateFlow()
+
     private val _manualSleepError = MutableStateFlow<String?>(null)
     val manualSleepError: StateFlow<String?> = _manualSleepError.asStateFlow()
 
@@ -138,6 +141,7 @@ class TodayViewModel(
             // Steps (checked independently of sleep)
             when (val stepsResult = healthConnectManager.readTodayStepsResult()) {
                 is HealthReadResult.Success -> {
+                    _stepsHealthState.value = SleepSyncState.SYNCED
                     val currentSteps = stepsResult.data.toInt()
                     val stepsAwarded = stepsRepository.updateSteps(
                         currentDate,
@@ -148,7 +152,12 @@ class TodayViewModel(
                         streakRepository.recordHabitCompletion(StreakRepository.STEPS, currentDate)
                     }
                 }
-                else -> Unit
+                HealthReadResult.PermissionMissing -> _stepsHealthState.value = SleepSyncState.PERMISSION_MISSING
+                HealthReadResult.NotInstalled -> _stepsHealthState.value = SleepSyncState.NOT_INSTALLED
+                HealthReadResult.NeedsUpdate -> _stepsHealthState.value = SleepSyncState.NEEDS_UPDATE
+                HealthReadResult.NotSupported -> _stepsHealthState.value = SleepSyncState.NOT_SUPPORTED
+                HealthReadResult.NoData -> _stepsHealthState.value = SleepSyncState.NO_DATA
+                is HealthReadResult.Error -> _stepsHealthState.value = SleepSyncState.ERROR
             }
 
             // Sleep (checked independently of steps)

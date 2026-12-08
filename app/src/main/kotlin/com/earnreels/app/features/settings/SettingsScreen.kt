@@ -50,7 +50,7 @@ import androidx.health.connect.client.PermissionController
 import com.earnreels.app.config.ExternalIntentHelper
 import com.earnreels.app.health.HealthConnectManager
 import com.earnreels.app.health.HealthConnectStatus
-import com.earnreels.app.ui.components.SleepStatusRow
+import com.earnreels.app.ui.components.CompactHealthStatusLine
 import com.earnreels.app.ui.theme.BorderSubtle
 import com.earnreels.app.ui.theme.CardShape
 import com.earnreels.app.ui.theme.CardSurface
@@ -289,27 +289,27 @@ fun SettingsScreen(
                         showHealthDisclosure = true
                     }
                 )
+
+                Spacer(modifier = Modifier.height(Spacing.xs))
+
+                val healthManager = remember(context) { HealthConnectManager(context) }
+                CompactHealthStatusLine(
+                    metadata = sleepSyncMetadata,
+                    onGrantPermission = {
+                        healthConnectLauncher.launch(healthManager.permissions)
+                    },
+                    onInstallOrUpdate = {
+                        ExternalIntentHelper.openExternalUrl(
+                            context,
+                            HealthConnectManager.PLAY_STORE_HEALTH_CONNECT_URL
+                        )
+                    },
+                    onOpenHealthConnectSettings = {
+                        runCatching { context.startActivity(healthManager.openHealthConnectSettingsIntent()) }
+                    }
+                )
             }
         }
-
-        Spacer(modifier = Modifier.height(Spacing.md))
-
-        val healthManager = remember(context) { HealthConnectManager(context) }
-        SleepStatusRow(
-            metadata = sleepSyncMetadata,
-            onGrantPermission = {
-                healthConnectLauncher.launch(healthManager.permissions)
-            },
-            onInstallOrUpdate = {
-                ExternalIntentHelper.openExternalUrl(
-                    context,
-                    HealthConnectManager.PLAY_STORE_HEALTH_CONNECT_URL
-                )
-            },
-            onOpenHealthConnectSettings = {
-                runCatching { context.startActivity(healthManager.openHealthConnectSettingsIntent()) }
-            }
-        )
 
         Spacer(modifier = Modifier.height(Spacing.xl))
 

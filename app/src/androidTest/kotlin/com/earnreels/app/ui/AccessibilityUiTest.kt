@@ -14,8 +14,8 @@ import com.earnreels.app.data.preferences.SleepSyncState
 import com.earnreels.app.domain.model.AppSettings
 import com.earnreels.app.domain.model.FocusSession
 import com.earnreels.app.features.settings.GoalsSettingsContent
+import com.earnreels.app.ui.components.CompactHealthStatusLine
 import com.earnreels.app.ui.components.DurationSliders
-import com.earnreels.app.ui.components.SleepStatusRow
 import com.earnreels.app.ui.theme.EarnReelsTheme
 import org.junit.Rule
 import org.junit.Test
@@ -37,7 +37,7 @@ class AccessibilityUiTest {
                         onMinutesChange = {},
                         presets = FocusSession.PRESET_DURATIONS
                     )
-                    SleepStatusRow(
+                    CompactHealthStatusLine(
                         metadata = SleepSyncMetadata(SleepSyncState.PERMISSION_MISSING),
                         onGrantPermission = {},
                         onInstallOrUpdate = {},
@@ -59,7 +59,7 @@ class AccessibilityUiTest {
 
         // Preset chips and status action button >= 48dp
         composeRule.onNodeWithText("25m").assertHeightIsAtLeast(48.dp)
-        composeRule.onNodeWithText("Grant permission").assertHeightIsAtLeast(48.dp)
+        composeRule.onNodeWithText("Allow access").assertHeightIsAtLeast(48.dp)
     }
 
     @Test

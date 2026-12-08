@@ -40,7 +40,8 @@ fun HabitCard(
     progress: Float,
     modifier: Modifier = Modifier,
     accentColor: Color = LimeAccent,
-    onClick: (() -> Unit)? = null
+    onClick: (() -> Unit)? = null,
+    footer: (@Composable () -> Unit)? = null
 ) {
     Card(
         shape = CardShape,
@@ -103,6 +104,11 @@ fun HabitCard(
                     trackColor = BorderSubtle,
                     strokeCap = StrokeCap.Round
                 )
+            }
+
+            if (footer != null) {
+                Spacer(modifier = Modifier.height(Spacing.sm))
+                footer()
             }
         }
     }

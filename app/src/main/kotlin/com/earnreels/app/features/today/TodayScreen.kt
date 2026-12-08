@@ -38,18 +38,19 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.earnreels.app.config.ExternalIntentHelper
 import com.earnreels.app.data.preferences.SleepSyncMetadata
+import com.earnreels.app.data.preferences.SleepSyncState
 import com.earnreels.app.domain.model.AppSettings
 import com.earnreels.app.domain.model.DailyHabitSummary
 import com.earnreels.app.domain.model.ReelsAllowance
 import com.earnreels.app.health.HealthConnectManager
 import com.earnreels.app.ui.components.BottomNavBar
+import com.earnreels.app.ui.components.CompactHealthStatusLine
 import com.earnreels.app.ui.components.HabitCard
 import com.earnreels.app.ui.components.ManualSleepEntryDialog
 import com.earnreels.app.ui.components.NavTab
 import com.earnreels.app.ui.components.PrimaryButton
 import com.earnreels.app.ui.components.ReelsWalletRing
 import com.earnreels.app.ui.components.RewardCard
-import com.earnreels.app.ui.components.SleepStatusRow
 import com.earnreels.app.ui.theme.EarnReelsTheme
 import com.earnreels.app.ui.theme.GraphiteBackground
 import com.earnreels.app.ui.theme.PrimaryText
@@ -85,6 +86,7 @@ fun TodayScreen(
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val completedFocus by viewModel.completedFocusMinutes.collectAsStateWithLifecycle()
     val sleepSyncMetadata by viewModel.sleepSyncMetadata.collectAsStateWithLifecycle()
+    val stepsHealthState by viewModel.stepsHealthState.collectAsStateWithLifecycle()
     val manualSleepError by viewModel.manualSleepError.collectAsStateWithLifecycle()
     var showManualSleepDialog by remember { mutableStateOf(false) }
 
@@ -109,6 +111,7 @@ fun TodayScreen(
         settings = settings,
         completedFocusMinutes = completedFocus,
         sleepSyncMetadata = sleepSyncMetadata,
+        stepsHealthState = stepsHealthState,
         onGrantSleepPermission = {
             healthPermissionLauncher.launch(healthManager.permissions)
         },
@@ -156,6 +159,7 @@ fun TodayDashboardContent(
     settings: AppSettings,
     completedFocusMinutes: Int,
     sleepSyncMetadata: SleepSyncMetadata = SleepSyncMetadata(),
+    stepsHealthState: SleepSyncState? = null,
     onGrantSleepPermission: () -> Unit = {},
     onInstallOrUpdateHealthConnect: () -> Unit = {},
     onOpenHealthConnectSettings: () -> Unit = {},
@@ -248,20 +252,37 @@ fun TodayDashboardContent(
                 val steps = summary?.stepsCompleted ?: 0
                 val stepGoal = settings.dailyStepGoal
                 val stepsReached = steps >= stepGoal
+                val showStepsStatus = stepsHealthState in setOf(
+                    SleepSyncState.PERMISSION_MISSING,
+                    SleepSyncState.NOT_INSTALLED,
+                    SleepSyncState.NEEDS_UPDATE
+                )
                 HabitCard(
                     title = "Steps",
                     icon = Icons.AutoMirrored.Rounded.DirectionsRun,
                     primaryMetric = "%,d / %,d".format(steps, stepGoal),
                     secondaryMetric = if (stepsReached) "Goal reached" else "Health Connect",
                     progress = if (stepGoal > 0) (steps.toFloat() / stepGoal.toFloat()).coerceIn(0f, 1f) else 0f,
-                    accentColor = if (stepsReached) SuccessAccent else ProgressAccent
+                    accentColor = if (stepsReached) SuccessAccent else ProgressAccent,
+                    footer = if (showStepsStatus && stepsHealthState != null) {
+                        {
+                            CompactHealthStatusLine(
+                                metadata = SleepSyncMetadata(state = stepsHealthState),
+                                onGrantPermission = onGrantSleepPermission,
+                                onInstallOrUpdate = onInstallOrUpdateHealthConnect,
+                                onOpenHealthConnectSettings = onOpenHealthConnectSettings,
+                                overflowLabel = "Steps data options"
+                            )
+                        }
+                    } else null
                 )
 
-                // Sleep Card
+                // Sleep Card (with merged compact status line)
                 val sleepMinutes = summary?.sleepDurationMinutes ?: 0
                 val sleepHours = sleepMinutes / 60
                 val sleepRemainMin = sleepMinutes % 60
                 val sleepTargetMet = summary?.sleepGoalMet == true
+                val isSleepLogged = sleepMinutes > 0 || sleepTargetMet || summary?.sleepBedtimeOnTime == true
                 HabitCard(
                     title = "Sleep",
                     icon = Icons.Rounded.Bedtime,
@@ -270,16 +291,18 @@ fun TodayDashboardContent(
                     progress = if (sleepMinutes > 0 && settings.minSleepDurationMinutes > 0) {
                         (sleepMinutes.toFloat() / settings.minSleepDurationMinutes.toFloat()).coerceIn(0f, 1f)
                     } else 0f,
-                    accentColor = SleepAccent
-                )
-
-                SleepStatusRow(
-                    metadata = sleepSyncMetadata,
-                    onGrantPermission = onGrantSleepPermission,
-                    onInstallOrUpdate = onInstallOrUpdateHealthConnect,
-                    onOpenHealthConnectSettings = onOpenHealthConnectSettings,
-                    onLogManualSleep = onLogManualSleep,
-                    showManualLogAction = sleepMinutes == 0
+                    accentColor = SleepAccent,
+                    footer = {
+                        CompactHealthStatusLine(
+                            metadata = sleepSyncMetadata,
+                            onGrantPermission = onGrantSleepPermission,
+                            onInstallOrUpdate = onInstallOrUpdateHealthConnect,
+                            onOpenHealthConnectSettings = onOpenHealthConnectSettings,
+                            isSleepLoggedOrRewarded = isSleepLogged,
+                            onLogManualSleep = onLogManualSleep,
+                            overflowLabel = "Sleep data options"
+                        )
+                    }
                 )
             }
 
