@@ -13,8 +13,10 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.earnreels.app.domain.model.AppSettings
 import com.earnreels.app.features.commitment.PledgeValidator
+import com.earnreels.app.features.goals.GoalCategoryValidator
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import org.json.JSONArray
 
 data class CommitmentState(
     val enabled: Boolean = false,
@@ -78,6 +80,9 @@ class UserPreferences private constructor(
         // Sleep sync metadata
         val SLEEP_SYNC_STATE = stringPreferencesKey("sleep_sync_state")
         val SLEEP_LAST_SYNC_TIMESTAMP = longPreferencesKey("sleep_last_sync_timestamp")
+
+        // Custom study goal categories
+        val CUSTOM_GOAL_CATEGORIES = stringPreferencesKey("custom_goal_categories")
     }
 
     val appSettingsFlow: Flow<AppSettings> = dataStore.data.map { prefs ->
@@ -168,6 +173,51 @@ class UserPreferences private constructor(
                 prefs[Keys.SLEEP_LAST_SYNC_TIMESTAMP] = lastSyncedAtMillis
             }
         }
+    }
+
+    val customGoalCategoriesFlow: Flow<List<String>> = dataStore.data.map { prefs ->
+        decodeCategories(prefs[Keys.CUSTOM_GOAL_CATEGORIES])
+    }
+
+    suspend fun addCustomGoalCategory(rawLabel: String): Boolean {
+        val trimmed = rawLabel.trim()
+        var added = false
+        dataStore.edit { prefs ->
+            val current = decodeCategories(prefs[Keys.CUSTOM_GOAL_CATEGORIES]).toMutableList()
+            if (GoalCategoryValidator.validateCustomCategory(trimmed, current) == null) {
+                current.add(trimmed)
+                prefs[Keys.CUSTOM_GOAL_CATEGORIES] = encodeCategories(current)
+                added = true
+            }
+        }
+        return added
+    }
+
+    suspend fun removeCustomGoalCategory(label: String) {
+        dataStore.edit { prefs ->
+            val current = decodeCategories(prefs[Keys.CUSTOM_GOAL_CATEGORIES])
+                .filterNot { it.equals(label.trim(), ignoreCase = true) }
+            prefs[Keys.CUSTOM_GOAL_CATEGORIES] = encodeCategories(current)
+        }
+    }
+
+    private fun decodeCategories(raw: String?): List<String> {
+        if (raw.isNullOrBlank()) return emptyList()
+        return runCatching {
+            val array = JSONArray(raw)
+            buildList {
+                for (i in 0 until array.length()) {
+                    val value = array.optString(i).trim()
+                    if (value.isNotEmpty()) add(value)
+                }
+            }
+        }.getOrDefault(emptyList())
+    }
+
+    private fun encodeCategories(list: List<String>): String {
+        val array = JSONArray()
+        list.forEach { array.put(it) }
+        return array.toString()
     }
 
     suspend fun clearAll() {

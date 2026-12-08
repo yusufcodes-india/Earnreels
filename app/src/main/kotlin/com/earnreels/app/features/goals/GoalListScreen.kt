@@ -69,7 +69,7 @@ private fun GoalRow(goal: com.earnreels.app.domain.model.StudyGoal, onDelete: ()
         Column(Modifier.weight(1f)) {
             Text(goal.title, style = MaterialTheme.typography.bodyLarge)
             Text(
-                "${goal.completedMinutes}/${goal.targetMinutes} min • ${goal.category.name}",
+                "${goal.completedMinutes}/${goal.targetMinutes} min • ${goal.categoryLabel}",
                 style = MaterialTheme.typography.bodySmall,
                 color = TextSecondary
             )

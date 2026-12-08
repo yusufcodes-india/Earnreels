@@ -7,6 +7,7 @@ data class StudyGoal(
     val completedMinutes: Int = 0,
     val date: String, // YYYY-MM-DD
     val category: StudyGoalCategory = StudyGoalCategory.STUDY,
+    val categoryLabel: String = category.displayName,
     val isCompleted: Boolean = false
 ) {
     val remainingMinutes: Int
@@ -17,10 +18,34 @@ data class StudyGoal(
 }
 
 enum class StudyGoalCategory(val displayName: String, val iconEmoji: String) {
-    LECTURE("Lecture", "🎓"),
     STUDY("Study", "📚"),
+    LECTURE("Lecture", "🎓"),
     LESSON("Lesson", "📖"),
     ASSIGNMENT("Assignment", "✍️"),
     REVISION("Revision", "🔄"),
-    OTHER("Other", "🎯")
+    READING("Reading", "📕"),
+    PROJECT("Project", "🛠️"),
+    PRACTICE("Practice", "🧩"),
+    OTHER("Other", "🎯");
+
+    companion object {
+        val DEFAULT_OPTIONS: List<StudyGoalCategory> = listOf(
+            STUDY,
+            LECTURE,
+            LESSON,
+            ASSIGNMENT,
+            REVISION,
+            READING,
+            PROJECT,
+            PRACTICE
+        )
+
+        fun fromStored(raw: String): StudyGoalCategory? {
+            val trimmed = raw.trim()
+            return entries.firstOrNull {
+                it.name.equals(trimmed, ignoreCase = true) ||
+                    it.displayName.equals(trimmed, ignoreCase = true)
+            }
+        }
+    }
 }

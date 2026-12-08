@@ -16,29 +16,33 @@ data class StudyGoalEntity(
     val category: String = StudyGoalCategory.STUDY.name,
     val isCompleted: Boolean = false
 ) {
-    fun toDomain() = StudyGoal(
-        id = id,
-        title = title,
-        targetMinutes = targetMinutes,
-        completedMinutes = completedMinutes,
-        date = date,
-        category = try {
-            StudyGoalCategory.valueOf(category)
-        } catch (e: Exception) {
-            StudyGoalCategory.STUDY
-        },
-        isCompleted = isCompleted
-    )
+    fun toDomain(): StudyGoal {
+        val matched = StudyGoalCategory.fromStored(category)
+        return StudyGoal(
+            id = id,
+            title = title,
+            targetMinutes = targetMinutes,
+            completedMinutes = completedMinutes,
+            date = date,
+            category = matched ?: StudyGoalCategory.OTHER,
+            categoryLabel = matched?.displayName ?: category.ifBlank { StudyGoalCategory.STUDY.displayName },
+            isCompleted = isCompleted
+        )
+    }
 
     companion object {
-        fun fromDomain(model: StudyGoal) = StudyGoalEntity(
-            id = model.id,
-            title = model.title,
-            targetMinutes = model.targetMinutes,
-            completedMinutes = model.completedMinutes,
-            date = model.date,
-            category = model.category.name,
-            isCompleted = model.isCompleted
-        )
+        fun fromDomain(model: StudyGoal): StudyGoalEntity {
+            val matched = StudyGoalCategory.fromStored(model.categoryLabel)
+            val storedCategory = matched?.name ?: model.categoryLabel.ifBlank { model.category.name }
+            return StudyGoalEntity(
+                id = model.id,
+                title = model.title,
+                targetMinutes = model.targetMinutes,
+                completedMinutes = model.completedMinutes,
+                date = model.date,
+                category = storedCategory,
+                isCompleted = model.isCompleted
+            )
+        }
     }
 }

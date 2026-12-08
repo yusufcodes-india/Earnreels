@@ -76,8 +76,9 @@ fun MainNavigation(initialKey: NavKey = TodayNavKey) {
     }
     val addGoalViewModel = remember(context) {
         val db = EarnReelsDatabase.getInstance(context)
+        val prefs = UserPreferences(context)
         val goalRepo = com.earnreels.app.data.repository.StudyGoalRepository(db.studyGoalDao())
-        com.earnreels.app.features.goals.AddGoalViewModel(goalRepo)
+        com.earnreels.app.features.goals.AddGoalViewModel(goalRepo, prefs, TodayProvider.shared)
     }
     val focusViewModel = remember(context) {
         val db = EarnReelsDatabase.getInstance(context)

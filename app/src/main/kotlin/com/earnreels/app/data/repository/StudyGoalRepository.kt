@@ -20,14 +20,20 @@ class StudyGoalRepository(private val studyGoalDao: StudyGoalDao) {
         title: String,
         targetMinutes: Int,
         category: StudyGoalCategory = StudyGoalCategory.STUDY,
-        date: String = LocalDate.now().toString()
+        date: String = LocalDate.now().toString(),
+        categoryLabel: String? = null
     ): Long {
+        val storedCategory = if (!categoryLabel.isNullOrBlank()) {
+            StudyGoalCategory.fromStored(categoryLabel)?.name ?: categoryLabel.trim()
+        } else {
+            category.name
+        }
         val entity = StudyGoalEntity(
             title = title.trim(),
             targetMinutes = targetMinutes,
             completedMinutes = 0,
             date = date,
-            category = category.name,
+            category = storedCategory,
             isCompleted = false
         )
         return studyGoalDao.insertGoal(entity)
