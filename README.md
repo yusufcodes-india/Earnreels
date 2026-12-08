@@ -44,15 +44,14 @@ EarnReels is built on a minimal, calm, premium dark **"Calm Graphite"** design l
 - Bottom navigation: **Today**, **Rewards**, and **History**.
 
 ### Focus Timer & Custom Study Goals
-- Pomodoro-style focus timer with preset lengths: **15, 25, 45, or 60 minutes** (default: 25 minutes).
+- Flexible focus timer with **Hours (0–6)** and **Minutes (0–59)** sliders (1–419 minutes), +/- 1-minute stepper buttons, and quick preset chips (**15, 25, 45, or 60 minutes**; default: 25 minutes).
 - Grounded in `SystemClock.elapsedRealtime()` within an Android Foreground Service to prevent background countdown drift when the device is locked or in Doze mode.
 - Tracks daily completed focus minutes and daily focus streaks.
 - Canceled sessions earn 0 minutes to prevent reward farming.
-- Rewards: `+3m` (15m), `+5m` (25m), `+8m` (45m), `+10m` (60m).
+- Rewards follow a piecewise-linear scale: `0m` under 10 min, `+2m` (10m), `+3m` (15m), `+5m` (25m), `+8m` (45m), `+10m` (60m), and `+1m` per 6 minutes above 60m, capped at **+20m per session** (and subject to your daily cap).
 - **Custom Study & Lecture Goals**:
-  - Located cleanly on the dedicated **Focus Screen**.
-  - Add your own daily goals with custom titles and categories: **Lecture**, **Study**, **Lesson**, **Assignment**, or **Revision**.
-  - Set target durations (25m, 45m, 60m, 90m, 120m).
+  - Add daily goals with custom titles and categories: **Study**, **Lecture**, **Lesson**, **Assignment**, **Revision**, **Reading**, **Project**, **Practice**, or **Custom…** (up to 10 saved custom categories persisted on-device in DataStore).
+  - Set target durations using the shared hours/minutes sliders or presets (**25m, 45m, 60m, 90m, 120m**).
   - Launch a focused session directly attached to any goal via the `Focus on this` action.
   - Live progress tracking toward your study time with auto-updating progress indicators.
 
@@ -67,12 +66,20 @@ EarnReels is built on a minimal, calm, premium dark **"Calm Graphite"** design l
 - Can be logged once per day to earn `+15m` Reels allowance.
 - Maintains a continuous daily workout streak.
 
-### Sleep Routine (Health Connect)
-- Reads the previous night's sleep session from Health Connect.
-- Calculates sleep duration from session start and end timestamps.
-- Bedtime adherence evaluated against your target bedtime with a 30-minute tolerance window.
-- Awards `+5m` for falling asleep on time and `+5m` for meeting minimum duration (e.g. 7 hours).
-- Does not judge or display sleep stages, REM cycles, heart rate, calories, or weight.
+### Sleep Routine (Health Connect) & Manual Fallback
+- Queries Health Connect from **18:00 the previous local day to 18:00 today**, merges fragmented segments separated by gaps of 60 minutes or less, excludes `AWAKE` stages when stage data is present, and selects the longest sleep block (ties broken by earliest start time) attributed to the wake-up date.
+- Uses each record's `startZoneOffset` / `endZoneOffset` (falling back to system timezone) and circular 24-hour clock arithmetic for bedtime adherence against your configurable tolerance window (10–90 minutes, default 30m).
+- Awards `+5m` for falling asleep on time and `+5m` for meeting minimum duration (5h–12h, default 7h), once per wake-up date.
+- Displays a **Sleep data status** card on Today and Settings with one clear action per state (`Grant permission`, `Install or update Health Connect`, `Open Health Connect settings`, or last synced time).
+- Includes a **Manual sleep entry** fallback (bedtime and wake-time pickers for last night), available once per wake-up date when Health Connect has not already logged sleep, labeled `Manual` in reward history.
+
+### Goals & Limits (`Settings → Goals & Limits`)
+- Dedicated sub-screen with preset chips plus **Custom** inputs, inline validation, and live reward previews:
+  - **Daily Step Goal**: `3,000–30,000` steps (500-step increments; default `8,000`).
+  - **Target Bedtime**: any time of day via Material 3 `TimePicker` (default `11:00 PM`).
+  - **Bedtime Tolerance**: `10–90` minutes (5-minute increments; default `30m`).
+  - **Minimum Sleep Duration**: `5h–12h` (15-minute increments; default `7h`).
+  - **Daily Allowance Cap**: `10–120` minutes (5-minute increments; default `30m`). Lowering the cap limits future awards without removing minutes already earned today.
 
 ### Commitment Mode & About Screen
 - **About Screen (`Settings → About`)**: Displays the EarnReels icon, runtime version name/code, developer attribution (Yusuf Tarwala), public links to the GitHub profile and source repository (`https://github.com/yusufcodes-india/Earnreels`) opened in your external browser, privacy information, and an optional secondary **Uninstall EarnReels** action.
@@ -110,16 +117,19 @@ The reward system operates on a single currency: **Reels minutes**. Unused minut
 
 | Habit | Requirement | Reward |
 |---|---|---|
-| **Focus (Quick)** | 15 minutes uninterrupted | `+3 min` |
-| **Focus (Standard)** | 25 minutes uninterrupted | `+5 min` |
-| **Focus (Deep)** | 45 minutes uninterrupted | `+8 min` |
-| **Focus (Ultra)** | 60 minutes uninterrupted | `+10 min` |
-| **Daily Steps** | Reach 8,000 steps (or custom goal) | `+10 min` |
+| **Focus (< 10m)** | Under 10 minutes | `+0 min` |
+| **Focus (10–14m)** | 10 minutes uninterrupted | `+2 min` |
+| **Focus (15m)** | 15 minutes uninterrupted | `+3 min` |
+| **Focus (25m)** | 25 minutes uninterrupted | `+5 min` |
+| **Focus (45m)** | 45 minutes uninterrupted | `+8 min` |
+| **Focus (60m)** | 60 minutes uninterrupted | `+10 min` |
+| **Focus (> 60m)** | +1 min per 6m above 60m | Up to `+20 min` max/session |
+| **Daily Steps** | Reach custom step goal (default: 8,000) | `+10 min` |
 | **Workout** | Complete and log 1 workout per day | `+15 min` |
-| **Sleep Bedtime** | Sleep within 30 min of target bedtime | `+5 min` |
-| **Sleep Duration** | Meet minimum duration (e.g. 7 hours) | `+5 min` |
-| **3-Day Streak** | All habits completed 3 consecutive days | `+10 min bonus` |
-| **7-Day Streak** | All habits completed 7 consecutive days | `+20 min bonus` |
+| **Sleep Bedtime** | Sleep within tolerance of target bedtime (default: 30m) | `+5 min` |
+| **Sleep Duration** | Meet minimum duration (default: 7h) | `+5 min` |
+| **3-Day Streak** | Combined habit streak for 3 consecutive days | `+10 min bonus` |
+| **7-Day Streak** | Combined habit streak for 7 consecutive days | `+20 min bonus` |
 
 ### Reliability & Integrity Guardrails
 - **Duplicate Prevention**: Steps, workouts, and sleep checks record calendar date timestamps and cannot be claimed multiple times in the same day.
