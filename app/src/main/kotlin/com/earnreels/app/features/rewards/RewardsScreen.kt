@@ -196,7 +196,7 @@ fun RewardsScreen(
                 )
                 RewardCard(
                     rewardTitle = "Bedtime Routine",
-                    rewardDescription = "Fall asleep within 30m of ${settings.formattedBedtime}",
+                    rewardDescription = "Fall asleep within ${settings.bedtimeToleranceMinutes}m of ${settings.formattedBedtime}",
                     rewardAmountMinutes = HabitRewardType.SLEEP_BEDTIME.defaultMinutes
                 )
                 RewardCard(

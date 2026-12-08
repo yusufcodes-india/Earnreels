@@ -6,11 +6,13 @@ import com.earnreels.app.domain.model.HabitRewardType
 import com.earnreels.app.domain.model.Streak
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import java.time.Clock
 import java.time.LocalDate
 
 class StreakRepository(
     private val streakDao: StreakDao,
-    private val rewardsRepository: RewardsRepository
+    private val rewardsRepository: RewardsRepository,
+    private val clock: Clock = Clock.systemDefaultZone()
 ) {
 
     fun getStreak(habitType: String): Flow<Streak> {
@@ -32,7 +34,7 @@ class StreakRepository(
         } catch (e: Exception) {
             return streak
         }
-        val today = LocalDate.now()
+        val today = LocalDate.now(clock)
         // If last completed date was today or yesterday, streak is still active.
         // If last completed date was 2 or more days ago, streak has lapsed (currentStreak = 0).
         val isActive = lastDate.isEqual(today) || lastDate.plusDays(1).isEqual(today)

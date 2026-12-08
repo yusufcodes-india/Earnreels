@@ -27,9 +27,9 @@ class MidnightResetWorker(
     override suspend fun doWork(): Result {
         return try {
             val db = EarnReelsDatabase.getInstance(applicationContext)
-            val rewardsRepo = RewardsRepository(db.reelsAllowanceDao(), db.rewardTransactionDao())
-            val resetUseCase = ResetDailyAllowanceUseCase(rewardsRepo)
             val preferences = UserPreferences(applicationContext)
+            val rewardsRepo = RewardsRepository(db.reelsAllowanceDao(), db.rewardTransactionDao(), preferences)
+            val resetUseCase = ResetDailyAllowanceUseCase(rewardsRepo)
 
             val settings = preferences.appSettingsFlow.first()
             val today = LocalDate.now().toString()

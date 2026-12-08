@@ -5,6 +5,7 @@ import com.earnreels.app.data.repository.RewardsRepository
 import com.earnreels.app.data.repository.StreakRepository
 import com.earnreels.app.data.repository.StudyGoalRepository
 import com.earnreels.app.domain.model.HabitRewardType
+import java.time.Clock
 import java.time.LocalDate
 
 class CompleteFocusSessionUseCase(
@@ -12,7 +13,8 @@ class CompleteFocusSessionUseCase(
     private val rewardsRepository: RewardsRepository,
     private val streakRepository: StreakRepository,
     private val studyGoalRepository: StudyGoalRepository? = null,
-    private val calculateRewardUseCase: CalculateRewardUseCase = CalculateRewardUseCase()
+    private val calculateRewardUseCase: CalculateRewardUseCase = CalculateRewardUseCase(),
+    private val clock: Clock = Clock.systemDefaultZone()
 ) {
 
     suspend operator fun invoke(
@@ -20,7 +22,7 @@ class CompleteFocusSessionUseCase(
         durationMinutes: Int,
         linkedGoalId: Long? = null
     ): Int {
-        val today = LocalDate.now().toString()
+        val today = LocalDate.now(clock).toString()
         val rewardAmount = calculateRewardUseCase.forFocusSession(durationMinutes)
 
         val awardedMinutes = rewardsRepository.awardReward(

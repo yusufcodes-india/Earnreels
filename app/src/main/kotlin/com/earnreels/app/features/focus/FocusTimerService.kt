@@ -7,6 +7,7 @@ import android.content.Intent
 import android.os.IBinder
 import android.os.SystemClock
 import com.earnreels.app.data.local.EarnReelsDatabase
+import com.earnreels.app.data.preferences.UserPreferences
 import com.earnreels.app.data.repository.FocusRepository
 import com.earnreels.app.data.repository.RewardsRepository
 import com.earnreels.app.data.repository.StreakRepository
@@ -152,8 +153,9 @@ class FocusTimerService : Service() {
     private suspend fun completeSessionSafely() {
         withContext(Dispatchers.IO) {
             val db = EarnReelsDatabase.getInstance(applicationContext)
+            val prefs = UserPreferences(applicationContext)
             val focusRepo = FocusRepository(db.focusSessionDao())
-            val rewardsRepo = RewardsRepository(db.reelsAllowanceDao(), db.rewardTransactionDao())
+            val rewardsRepo = RewardsRepository(db.reelsAllowanceDao(), db.rewardTransactionDao(), prefs)
             val streakRepo = StreakRepository(db.streakDao(), rewardsRepo)
             val goalRepo = StudyGoalRepository(db.studyGoalDao())
             val completeUseCase = CompleteFocusSessionUseCase(focusRepo, rewardsRepo, streakRepo, goalRepo)

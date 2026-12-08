@@ -1,5 +1,9 @@
 package com.earnreels.app
 
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -8,16 +12,38 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
+import androidx.core.content.ContextCompat
+import com.earnreels.app.core.time.TodayProvider
 import com.earnreels.app.ui.theme.EarnReelsTheme
 import com.earnreels.app.worker.MidnightResetWorker
 
 class MainActivity : ComponentActivity() {
+
+    private val dateChangedReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            TodayProvider.shared.refresh()
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
 
+        TodayProvider.shared.refresh()
         // Ensure midnight reset worker is scheduled
         MidnightResetWorker.scheduleMidnightReset(applicationContext)
+
+        val filter = IntentFilter().apply {
+            addAction(Intent.ACTION_DATE_CHANGED)
+            addAction(Intent.ACTION_TIME_CHANGED)
+            addAction(Intent.ACTION_TIMEZONE_CHANGED)
+        }
+        ContextCompat.registerReceiver(
+            this,
+            dateChangedReceiver,
+            filter,
+            ContextCompat.RECEIVER_NOT_EXPORTED
+        )
 
         setContent {
             EarnReelsTheme {
@@ -29,5 +55,15 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        TodayProvider.shared.refresh()
+    }
+
+    override fun onDestroy() {
+        runCatching { unregisterReceiver(dateChangedReceiver) }
+        super.onDestroy()
     }
 }

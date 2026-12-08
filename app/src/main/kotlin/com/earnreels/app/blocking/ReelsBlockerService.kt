@@ -39,8 +39,8 @@ class ReelsBlockerService : AccessibilityService() {
     override fun onCreate() {
         super.onCreate()
         db = EarnReelsDatabase.getInstance(applicationContext)
-        rewardsRepo = RewardsRepository(db.reelsAllowanceDao(), db.rewardTransactionDao())
         preferences = UserPreferences(applicationContext)
+        rewardsRepo = RewardsRepository(db.reelsAllowanceDao(), db.rewardTransactionDao(), preferences)
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {

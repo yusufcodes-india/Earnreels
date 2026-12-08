@@ -23,7 +23,7 @@ class SleepRepository(
 
     /**
      * Evaluates sleep session against user bedtime and duration goals.
-     * Bedtime window is targetBedtime +/- 30 minutes.
+     * Bedtime window is targetBedtime +/- bedtimeToleranceMinutes.
      * Duration meets goal if total duration in minutes >= minDurationMinutes.
      */
     suspend fun evaluateSleepSession(
@@ -32,6 +32,7 @@ class SleepRepository(
         endTimeEpochMillis: Long,
         targetBedtimeHour: Int = 23,
         targetBedtimeMinute: Int = 0,
+        bedtimeToleranceMinutes: Int = 30,
         minDurationMinutes: Int = 420, // 7 hours
         zone: ZoneId = ZoneId.systemDefault()
     ): SleepEvaluationResult {
@@ -48,13 +49,13 @@ class SleepRepository(
 
         val durationMinutes = ChronoUnit.MINUTES.between(startDateTime, endDateTime).toInt().coerceAtLeast(0)
 
-        // Evaluate bedtime window (+/- 30 mins from target)
+        // Evaluate bedtime window (+/- bedtimeToleranceMinutes from target)
         val actualBedtime = startDateTime.toLocalTime()
         val targetBedtime = LocalTime.of(targetBedtimeHour, targetBedtimeMinute)
         val diffMinutes = abs(ChronoUnit.MINUTES.between(targetBedtime, actualBedtime))
         // Account for day wrap (e.g., 23:30 vs 00:15)
         val normalizedDiffMinutes = minOf(diffMinutes, 1440 - diffMinutes)
-        val isOnTime = normalizedDiffMinutes <= 30
+        val isOnTime = normalizedDiffMinutes <= bedtimeToleranceMinutes
 
         val isDurationMet = durationMinutes >= minDurationMinutes
 
@@ -64,7 +65,7 @@ class SleepRepository(
                 date = date,
                 habitType = HabitRewardType.SLEEP_BEDTIME,
                 rewardMinutes = HabitRewardType.SLEEP_BEDTIME.defaultMinutes,
-                description = "Bedtime routine followed (within 30m of goal)",
+                description = "Bedtime routine followed (within ${bedtimeToleranceMinutes}m of goal)",
                 allowMultipleSameDay = false
             )
         }

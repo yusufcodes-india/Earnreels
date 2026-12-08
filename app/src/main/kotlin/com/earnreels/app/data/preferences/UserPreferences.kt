@@ -38,6 +38,7 @@ class UserPreferences private constructor(
         val DAILY_STEP_GOAL = intPreferencesKey("daily_step_goal")
         val TARGET_BEDTIME_HOUR = intPreferencesKey("target_bedtime_hour")
         val TARGET_BEDTIME_MINUTE = intPreferencesKey("target_bedtime_minute")
+        val BEDTIME_TOLERANCE_MINUTES = intPreferencesKey("bedtime_tolerance_minutes")
         val MIN_SLEEP_MINUTES = intPreferencesKey("min_sleep_minutes")
         val DAILY_REELS_CAP = intPreferencesKey("daily_reels_cap")
         val BLOCKING_ENABLED = booleanPreferencesKey("blocking_enabled")
@@ -63,8 +64,9 @@ class UserPreferences private constructor(
             dailyStepGoal = prefs[Keys.DAILY_STEP_GOAL] ?: 8000,
             targetBedtimeHour = prefs[Keys.TARGET_BEDTIME_HOUR] ?: 23,
             targetBedtimeMinute = prefs[Keys.TARGET_BEDTIME_MINUTE] ?: 0,
+            bedtimeToleranceMinutes = prefs[Keys.BEDTIME_TOLERANCE_MINUTES] ?: AppSettings.DEFAULT_BEDTIME_TOLERANCE_MINUTES,
             minSleepDurationMinutes = prefs[Keys.MIN_SLEEP_MINUTES] ?: 420,
-            dailyReelsCap = prefs[Keys.DAILY_REELS_CAP] ?: 30,
+            dailyReelsCap = prefs[Keys.DAILY_REELS_CAP] ?: AppSettings.DEFAULT_DAILY_CAP,
             blockingEnabled = prefs[Keys.BLOCKING_ENABLED] ?: true,
             strictModeAppBlocking = prefs[Keys.STRICT_MODE_APP_BLOCKING] ?: false
         )
@@ -79,6 +81,10 @@ class UserPreferences private constructor(
             it[Keys.TARGET_BEDTIME_HOUR] = hour
             it[Keys.TARGET_BEDTIME_MINUTE] = minute
         }
+    }
+
+    suspend fun updateBedtimeToleranceMinutes(minutes: Int) {
+        dataStore.edit { it[Keys.BEDTIME_TOLERANCE_MINUTES] = minutes }
     }
 
     suspend fun updateMinSleepDuration(minutes: Int) {

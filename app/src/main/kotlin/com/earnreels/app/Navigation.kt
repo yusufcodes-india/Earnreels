@@ -3,15 +3,20 @@ package com.earnreels.app
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.ui.NavDisplay
+import com.earnreels.app.core.time.TodayProvider
 import com.earnreels.app.data.local.EarnReelsDatabase
+import com.earnreels.app.data.preferences.UserPreferences
 import com.earnreels.app.data.repository.FocusRepository
 import com.earnreels.app.data.repository.RewardsRepository
 import com.earnreels.app.data.repository.StreakRepository
@@ -31,11 +36,29 @@ import com.earnreels.app.features.settings.SettingsViewModel
 import com.earnreels.app.features.today.TodayScreen
 import com.earnreels.app.features.today.TodayViewModel
 import com.earnreels.app.ui.components.NavTab
+import kotlinx.coroutines.delay
+import java.time.Duration
+import java.time.LocalDateTime
+import java.time.LocalTime
 
 @Composable
 fun MainNavigation() {
     val context = LocalContext.current
     val backStack = rememberNavBackStack(TodayNavKey)
+
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        TodayProvider.shared.refresh()
+    }
+
+    LaunchedEffect(Unit) {
+        while (true) {
+            val now = LocalDateTime.now()
+            val nextMidnight = LocalDateTime.of(now.toLocalDate().plusDays(1), LocalTime.MIDNIGHT)
+            val delayMillis = Duration.between(now, nextMidnight).toMillis().coerceAtLeast(1_000L)
+            delay(delayMillis + 250L)
+            TodayProvider.shared.refresh()
+        }
+    }
 
     // Remember shared ViewModels
     val todayViewModel = remember(context) { TodayViewModel.create(context) }
@@ -54,11 +77,12 @@ fun MainNavigation() {
     }
     val focusViewModel = remember(context) {
         val db = EarnReelsDatabase.getInstance(context)
+        val prefs = UserPreferences(context)
         val focusRepo = FocusRepository(db.focusSessionDao())
-        val rewardsRepo = RewardsRepository(db.reelsAllowanceDao(), db.rewardTransactionDao())
+        val rewardsRepo = RewardsRepository(db.reelsAllowanceDao(), db.rewardTransactionDao(), prefs)
         val streakRepo = StreakRepository(db.streakDao(), rewardsRepo)
         val goalRepo = com.earnreels.app.data.repository.StudyGoalRepository(db.studyGoalDao())
-        FocusViewModel(focusRepo, streakRepo, goalRepo)
+        FocusViewModel(focusRepo, streakRepo, goalRepo, TodayProvider.shared)
     }
 
     NavDisplay(

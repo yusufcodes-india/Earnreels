@@ -6,11 +6,16 @@ data class AppSettings(
     val dailyStepGoal: Int = 8000,
     val targetBedtimeHour: Int = 23,
     val targetBedtimeMinute: Int = 0,
+    val bedtimeToleranceMinutes: Int = DEFAULT_BEDTIME_TOLERANCE_MINUTES,
     val minSleepDurationMinutes: Int = 420, // 7 hours
-    val dailyReelsCap: Int = 30,
+    val dailyReelsCap: Int = DEFAULT_DAILY_CAP,
     val blockingEnabled: Boolean = true,
     val strictModeAppBlocking: Boolean = false
 ) {
+    companion object {
+        const val DEFAULT_DAILY_CAP = 30
+        const val DEFAULT_BEDTIME_TOLERANCE_MINUTES = 30
+    }
     val formattedBedtime: String
         get() {
             val period = if (targetBedtimeHour >= 12) "PM" else "AM"

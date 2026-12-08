@@ -3,23 +3,26 @@ package com.earnreels.app.features.focus
 import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.earnreels.app.core.time.TodayProvider
 import com.earnreels.app.data.repository.FocusRepository
 import com.earnreels.app.data.repository.StreakRepository
 import com.earnreels.app.data.repository.StudyGoalRepository
 import com.earnreels.app.domain.model.StudyGoal
 import com.earnreels.app.domain.model.StudyGoalCategory
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import java.time.LocalDate
 
 class FocusViewModel(
     private val focusRepository: FocusRepository,
     private val streakRepository: StreakRepository,
-    private val studyGoalRepository: StudyGoalRepository? = null
+    private val studyGoalRepository: StudyGoalRepository? = null,
+    private val todayProvider: TodayProvider = TodayProvider.shared
 ) : ViewModel() {
 
     private val _selectedDuration = MutableStateFlow(25)
@@ -31,13 +34,18 @@ class FocusViewModel(
     private val _linkedGoalTitle = MutableStateFlow<String?>(null)
     val linkedGoalTitle: StateFlow<String?> = _linkedGoalTitle.asStateFlow()
 
-    private val today = LocalDate.now().toString()
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val studyGoals: StateFlow<List<StudyGoal>> = if (studyGoalRepository != null) {
+        todayProvider.today
+            .flatMapLatest { date -> studyGoalRepository.getGoalsForDate(date) }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    } else {
+        MutableStateFlow(emptyList())
+    }
 
-    val studyGoals: StateFlow<List<StudyGoal>> = (studyGoalRepository?.getGoalsForDate(today))
-        ?.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
-        ?: MutableStateFlow(emptyList())
-
-    val todayCompletedMinutes: StateFlow<Int> = focusRepository.getTotalCompletedFocusMinutes(today)
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val todayCompletedMinutes: StateFlow<Int> = todayProvider.today
+        .flatMapLatest { date -> focusRepository.getTotalCompletedFocusMinutes(date) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0)
 
     val focusStreak = streakRepository.getStreak(StreakRepository.FOCUS)
@@ -61,12 +69,13 @@ class FocusViewModel(
 
     fun addStudyGoal(title: String, targetMinutes: Int, category: StudyGoalCategory) {
         if (title.isBlank() || targetMinutes <= 0) return
+        val currentDate = todayProvider.currentDateString()
         viewModelScope.launch {
             val id = studyGoalRepository?.addGoal(
                 title = title.trim(),
                 targetMinutes = targetMinutes,
                 category = category,
-                date = today
+                date = currentDate
             )
             if (id != null && id > 0) {
                 setLinkedGoal(id, title.trim())
@@ -90,7 +99,7 @@ class FocusViewModel(
     }
 
     fun selectDuration(minutes: Int) {
-        if (timerStatus.value == TimerStatus.IDLE) {
+        if (timerStatus.value == TimerStatus.IDLE || timerStatus.value == TimerStatus.COMPLETED) {
             _selectedDuration.value = minutes
         }
     }
