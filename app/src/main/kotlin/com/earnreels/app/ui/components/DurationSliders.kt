@@ -66,7 +66,7 @@ fun DurationSliders(
             ) {
                 Icon(
                     imageVector = Icons.Rounded.Remove,
-                    contentDescription = "Decrease duration by 1 minute",
+                    contentDescription = "Decrease duration by 1 minute, currently $hours hours $minutes minutes",
                     tint = if (enabled && clamped > minMinutes) accentColor else SecondaryText
                 )
             }
@@ -87,7 +87,7 @@ fun DurationSliders(
             ) {
                 Icon(
                     imageVector = Icons.Rounded.Add,
-                    contentDescription = "Increase duration by 1 minute",
+                    contentDescription = "Increase duration by 1 minute, currently $hours hours $minutes minutes",
                     tint = if (enabled && clamped < maxMinutes) accentColor else SecondaryText
                 )
             }
