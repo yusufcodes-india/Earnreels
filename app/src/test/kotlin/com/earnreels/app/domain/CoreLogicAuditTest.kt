@@ -103,7 +103,8 @@ class CoreLogicAuditTest {
     @Test
     fun `reward calculation covers all focus lengths, habits, and streak milestones`() {
         val calc = CalculateRewardUseCase()
-        assertEquals(0, calc.forFocusSession(14))
+        assertEquals(0, calc.forFocusSession(9))
+        assertEquals(2, calc.forFocusSession(10))
         assertEquals(3, calc.forFocusSession(15))
         assertEquals(5, calc.forFocusSession(25))
         assertEquals(8, calc.forFocusSession(45))

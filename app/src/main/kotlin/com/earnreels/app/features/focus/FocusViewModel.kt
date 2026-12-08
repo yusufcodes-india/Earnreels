@@ -100,16 +100,18 @@ class FocusViewModel(
 
     fun selectDuration(minutes: Int) {
         if (timerStatus.value == TimerStatus.IDLE || timerStatus.value == TimerStatus.COMPLETED) {
-            _selectedDuration.value = minutes
+            _selectedDuration.value = minutes.coerceIn(0, com.earnreels.app.domain.model.FocusSession.MAX_DURATION_MINUTES)
         }
     }
 
     fun startSession(context: Context) {
+        val duration = _selectedDuration.value
+        if (!com.earnreels.app.domain.model.FocusSession.isValidDuration(duration)) return
         viewModelScope.launch {
-            val sessionId = focusRepository.startSession(_selectedDuration.value)
+            val sessionId = focusRepository.startSession(duration)
             FocusTimerService.start(
                 context = context,
-                durationMinutes = _selectedDuration.value,
+                durationMinutes = duration,
                 sessionId = sessionId,
                 linkedGoalId = _linkedGoalId.value,
                 linkedGoalTitle = _linkedGoalTitle.value

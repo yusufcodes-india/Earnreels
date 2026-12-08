@@ -4,27 +4,24 @@ import com.earnreels.app.domain.model.HabitRewardType
 
 /**
  * Pure business logic use case for computing EarnReels reward currency.
- * Reward rules:
- * - 15-min focus: +3 min
- * - 25-min focus: +5 min
- * - 45-min focus: +8 min
- * - 60-min focus: +10 min
- * - Daily steps goal: +10 min
- * - Workout: +15 min
- * - Bedtime routine: +5 min
- * - Minimum sleep duration: +5 min
- * - 3-day combined streak: +10 bonus min
- * - 7-day combined streak: +20 bonus min
+ * Focus reward rules (piecewise linear with integer arithmetic, capped at 20 min/session):
+ * - < 10 min: 0 min
+ * - 10..15 min: 2..3 min (10->2, 15->3)
+ * - 15..25 min: 3..5 min (15->3, 25->5)
+ * - 25..45 min: 5..8 min (25->5, 45->8)
+ * - 45..60 min: 8..10 min (45->8, 60->10)
+ * - > 60 min: 10 + (minutes - 60) / 6, capped at 20 min
  */
 class CalculateRewardUseCase {
 
     fun forFocusSession(durationMinutes: Int): Int {
         return when {
-            durationMinutes >= 60 -> 10
-            durationMinutes >= 45 -> 8
-            durationMinutes >= 25 -> 5
-            durationMinutes >= 15 -> 3
-            else -> 0
+            durationMinutes < 10 -> 0
+            durationMinutes < 15 -> 2 + (durationMinutes - 10) / 5
+            durationMinutes < 25 -> 3 + ((durationMinutes - 15) * 2) / 10
+            durationMinutes < 45 -> 5 + ((durationMinutes - 25) * 3) / 20
+            durationMinutes < 60 -> 8 + ((durationMinutes - 45) * 2) / 15
+            else -> minOf(MAX_FOCUS_SESSION_REWARD, 10 + (durationMinutes - 60) / 6)
         }
     }
 
@@ -47,5 +44,9 @@ class CalculateRewardUseCase {
         val safeRequested = requestedMinutes.coerceAtLeast(0)
         val remainingCap = (maxDailyCap - currentEarnedToday).coerceAtLeast(0)
         return minOf(safeRequested, remainingCap)
+    }
+
+    companion object {
+        const val MAX_FOCUS_SESSION_REWARD = 20
     }
 }

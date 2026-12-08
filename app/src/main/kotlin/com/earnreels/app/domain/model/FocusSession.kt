@@ -9,7 +9,13 @@ data class FocusSession(
     val earnedReelsMinutes: Int = 0
 ) {
     companion object {
-        val ALLOWED_DURATIONS = listOf(15, 25, 45, 60)
+        val PRESET_DURATIONS = listOf(15, 25, 45, 60)
+        const val MIN_DURATION_MINUTES = 1
+        const val MAX_DURATION_MINUTES = 419 // 6h 59m
         const val DEFAULT_DURATION = 25
+
+        fun isValidDuration(minutes: Int): Boolean {
+            return minutes in MIN_DURATION_MINUTES..MAX_DURATION_MINUTES
+        }
     }
 }

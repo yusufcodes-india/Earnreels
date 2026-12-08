@@ -52,6 +52,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.earnreels.app.domain.model.FocusSession
 import com.earnreels.app.domain.model.StudyGoal
 import com.earnreels.app.domain.model.StudyGoalCategory
+import com.earnreels.app.domain.usecase.CalculateRewardUseCase
+import com.earnreels.app.ui.components.DurationSliders
 import com.earnreels.app.ui.components.PrimaryButton
 import com.earnreels.app.ui.theme.BlockedRed
 import com.earnreels.app.ui.theme.BorderSubtle
@@ -151,9 +153,10 @@ fun FocusTimerContent(
         modifier = modifier
             .fillMaxSize()
             .background(GraphiteBackground)
+            .verticalScroll(rememberScrollState())
             .padding(horizontal = Spacing.screenMargin),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.SpaceBetween
+        verticalArrangement = Arrangement.spacedBy(Spacing.base)
     ) {
         // Top Header
         Column(modifier = Modifier.fillMaxWidth()) {
@@ -241,7 +244,10 @@ fun FocusTimerContent(
             }
         }
 
-        // Duration Selector (Enabled only when IDLE)
+        // Duration Selector (Enabled only when IDLE/COMPLETED)
+        val previewReward = remember(selectedDuration) {
+            CalculateRewardUseCase().forFocusSession(selectedDuration)
+        }
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             modifier = Modifier.fillMaxWidth()
@@ -251,39 +257,26 @@ fun FocusTimerContent(
                 style = MaterialTheme.typography.labelSmall,
                 color = SecondaryText
             )
-            Spacer(modifier = Modifier.height(Spacing.sm))
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                FocusSession.ALLOWED_DURATIONS.forEach { duration ->
-                    val isSelected = duration == selectedDuration
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(44.dp)
-                            .background(
-                                color = if (isSelected) CardSurfaceVariant else CardSurface,
-                                shape = PillShape
-                            )
-                            .border(
-                                width = 1.dp,
-                                color = if (isSelected) ProgressAccent else BorderSubtle,
-                                shape = PillShape
-                            )
-                            .clickable(enabled = isIdle) {
-                                onSelectDuration(duration)
-                            },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = "${duration}m",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = if (isSelected) PrimaryText else SecondaryText
-                        )
-                    }
-                }
-            }
+            Spacer(modifier = Modifier.height(Spacing.xs))
+            DurationSliders(
+                totalMinutes = selectedDuration,
+                onMinutesChange = onSelectDuration,
+                presets = FocusSession.PRESET_DURATIONS,
+                enabled = isIdle,
+                minMinutes = 0,
+                maxMinutes = FocusSession.MAX_DURATION_MINUTES
+            )
+            Spacer(modifier = Modifier.height(Spacing.xs))
+            Text(
+                text = when {
+                    selectedDuration == 0 -> "Select at least 1 minute to start"
+                    previewReward == 0 -> "Under 10 min earns +0 min"
+                    selectedDuration > 120 -> "Earns +$previewReward min • Reward maxes out at 20 min"
+                    else -> "Earns +$previewReward min"
+                },
+                style = MaterialTheme.typography.bodySmall,
+                color = if (previewReward > 0) ProgressAccent else SecondaryText
+            )
         }
 
         // Action Buttons
@@ -293,8 +286,16 @@ fun FocusTimerContent(
                 .padding(bottom = Spacing.xl)
         ) {
             if (isIdle) {
+                val hours = selectedDuration / 60
+                val mins = selectedDuration % 60
+                val startLabel = if (hours > 0) {
+                    "Start Focus (${hours}h ${mins}m)"
+                } else {
+                    "Start Focus (${mins} min)"
+                }
                 PrimaryButton(
-                    text = "Start Focus (${selectedDuration} min)",
+                    text = startLabel,
+                    enabled = FocusSession.isValidDuration(selectedDuration),
                     onClick = onStart
                 )
             } else {

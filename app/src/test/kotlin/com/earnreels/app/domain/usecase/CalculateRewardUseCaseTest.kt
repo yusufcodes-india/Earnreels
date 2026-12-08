@@ -20,7 +20,8 @@ class CalculateRewardUseCaseTest {
         assertEquals(5, useCase.forFocusSession(25))
         assertEquals(8, useCase.forFocusSession(45))
         assertEquals(10, useCase.forFocusSession(60))
-        assertEquals(0, useCase.forFocusSession(10))
+        assertEquals(2, useCase.forFocusSession(10))
+        assertEquals(0, useCase.forFocusSession(9))
     }
 
     @Test

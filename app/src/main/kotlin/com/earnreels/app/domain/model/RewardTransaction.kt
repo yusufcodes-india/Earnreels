@@ -14,6 +14,7 @@ enum class HabitRewardType(val defaultMinutes: Int, val description: String) {
     FOCUS_25(5, "25-minute focus session"),
     FOCUS_45(8, "45-minute focus session"),
     FOCUS_60(10, "60-minute focus session"),
+    FOCUS_CUSTOM(0, "Custom focus session"),
     STEPS_GOAL(10, "Daily step goal reached"),
     WORKOUT(15, "Workout completed"),
     SLEEP_BEDTIME(5, "Bedtime routine followed"),
@@ -23,11 +24,12 @@ enum class HabitRewardType(val defaultMinutes: Int, val description: String) {
 
     companion object {
         fun fromFocusDuration(durationMinutes: Int): HabitRewardType {
-            return when {
-                durationMinutes <= 15 -> FOCUS_15
-                durationMinutes <= 25 -> FOCUS_25
-                durationMinutes <= 45 -> FOCUS_45
-                else -> FOCUS_60
+            return when (durationMinutes) {
+                15 -> FOCUS_15
+                25 -> FOCUS_25
+                45 -> FOCUS_45
+                60 -> FOCUS_60
+                else -> FOCUS_CUSTOM
             }
         }
     }
