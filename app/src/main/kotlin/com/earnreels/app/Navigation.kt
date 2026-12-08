@@ -32,6 +32,7 @@ import com.earnreels.app.features.goals.AddGoalScreen
 import com.earnreels.app.features.rewards.RewardsViewModel
 import com.earnreels.app.features.rewards.RewardsScreen
 import com.earnreels.app.features.settings.AboutScreen
+import com.earnreels.app.features.settings.GoalsSettingsScreen
 import com.earnreels.app.features.settings.HealthRationaleScreen
 import com.earnreels.app.features.settings.SettingsScreen
 import com.earnreels.app.features.settings.SettingsViewModel
@@ -169,9 +170,17 @@ fun MainNavigation(initialKey: NavKey = TodayNavKey) {
                 SettingsScreen(
                     viewModel = settingsViewModel,
                     onBack = { backStack.removeLastOrNull() },
+                    onOpenGoalsSettings = { backStack.add(GoalsSettingsNavKey) },
                     onOpenAbout = { backStack.add(AboutNavKey) },
                     onEnableCommitment = { backStack.add(CommitmentEnableNavKey) },
                     onDisableCommitment = { backStack.add(CommitmentDisableNavKey(proceedToUninstall = false)) },
+                    modifier = Modifier.fillMaxSize().safeDrawingPadding()
+                )
+            }
+            entry<GoalsSettingsNavKey> {
+                GoalsSettingsScreen(
+                    viewModel = settingsViewModel,
+                    onBack = { backStack.removeLastOrNull() },
                     modifier = Modifier.fillMaxSize().safeDrawingPadding()
                 )
             }

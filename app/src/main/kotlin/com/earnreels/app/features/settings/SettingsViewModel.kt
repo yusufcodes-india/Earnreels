@@ -85,6 +85,29 @@ class SettingsViewModel(
         }
     }
 
+    fun updateBedtimeToleranceMinutes(minutes: Int) {
+        viewModelScope.launch {
+            preferences.updateBedtimeToleranceMinutes(minutes)
+        }
+    }
+
+    fun saveGoalsAndLimits(
+        dailyStepGoal: Int,
+        targetBedtimeHour: Int,
+        targetBedtimeMinute: Int,
+        bedtimeToleranceMinutes: Int,
+        minSleepDurationMinutes: Int,
+        dailyReelsCap: Int
+    ) {
+        viewModelScope.launch {
+            preferences.updateDailyStepGoal(dailyStepGoal)
+            preferences.updateTargetBedtime(targetBedtimeHour, targetBedtimeMinute)
+            preferences.updateBedtimeToleranceMinutes(bedtimeToleranceMinutes)
+            preferences.updateMinSleepDuration(minSleepDurationMinutes)
+            preferences.updateDailyReelsCap(dailyReelsCap)
+        }
+    }
+
     fun setBlockingEnabled(enabled: Boolean) {
         viewModelScope.launch {
             preferences.setBlockingEnabled(enabled)

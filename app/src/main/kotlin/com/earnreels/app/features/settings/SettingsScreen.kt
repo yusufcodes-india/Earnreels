@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -65,6 +66,7 @@ fun SettingsScreen(
     viewModel: SettingsViewModel,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    onOpenGoalsSettings: () -> Unit = {},
     onOpenAbout: () -> Unit = {},
     onEnableCommitment: () -> Unit = {},
     onDisableCommitment: () -> Unit = {}
@@ -132,69 +134,16 @@ fun SettingsScreen(
             modifier = Modifier.fillMaxWidth()
         ) {
             Column(modifier = Modifier.padding(Spacing.cardPadding)) {
-                // Daily Step Goal
                 SettingRow(
-                    label = "Daily Step Goal",
-                    value = "%,d steps".format(settings.dailyStepGoal),
-                    onClick = {
-                        val next = when (settings.dailyStepGoal) {
-                            6000 -> 8000
-                            8000 -> 10000
-                            10000 -> 12000
-                            else -> 6000
-                        }
-                        viewModel.updateDailyStepGoal(next)
-                    }
-                )
-
-                Spacer(modifier = Modifier.height(Spacing.md))
-
-                // Target Bedtime
-                SettingRow(
-                    label = "Target Bedtime",
-                    value = settings.formattedBedtime,
-                    onClick = {
-                        val (h, m) = when (settings.targetBedtimeHour) {
-                            22 -> Pair(22, 30)
-                            23 -> Pair(0, 0)
-                            0 -> Pair(22, 0)
-                            else -> Pair(23, 0)
-                        }
-                        viewModel.updateTargetBedtime(h, m)
-                    }
-                )
-
-                Spacer(modifier = Modifier.height(Spacing.md))
-
-                // Min Sleep Duration
-                SettingRow(
-                    label = "Minimum Sleep Duration",
-                    value = settings.formattedMinSleep,
-                    onClick = {
-                        val next = when (settings.minSleepDurationMinutes) {
-                            360 -> 420 // 6h -> 7h
-                            420 -> 480 // 7h -> 8h
-                            else -> 360 // 8h -> 6h
-                        }
-                        viewModel.updateMinSleepDuration(next)
-                    }
-                )
-
-                Spacer(modifier = Modifier.height(Spacing.md))
-
-                // Daily Reels Allowance Cap
-                SettingRow(
-                    label = "Daily Allowance Cap",
-                    value = "${settings.dailyReelsCap} minutes",
-                    onClick = {
-                        val next = when (settings.dailyReelsCap) {
-                            15 -> 30
-                            30 -> 45
-                            45 -> 60
-                            else -> 15
-                        }
-                        viewModel.updateDailyReelsCap(next)
-                    }
+                    label = "Edit Goals & Limits",
+                    value = "%,d steps • %s • %s ±%dm • %dm cap".format(
+                        settings.dailyStepGoal,
+                        settings.formattedBedtime,
+                        settings.formattedMinSleep,
+                        settings.bedtimeToleranceMinutes,
+                        settings.dailyReelsCap
+                    ),
+                    onClick = onOpenGoalsSettings
                 )
             }
         }
@@ -659,6 +608,7 @@ fun SettingRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .defaultMinSize(minHeight = 48.dp)
             .clickable { onClick() }
             .padding(vertical = Spacing.sm),
         horizontalArrangement = Arrangement.SpaceBetween,
@@ -667,9 +617,13 @@ fun SettingRow(
         Text(
             text = label,
             style = MaterialTheme.typography.bodyMedium,
-            color = TextMain
+            color = TextMain,
+            modifier = Modifier.padding(end = Spacing.sm)
         )
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.weight(1f, fill = false)
+        ) {
             Text(
                 text = value,
                 style = MaterialTheme.typography.labelMedium,
