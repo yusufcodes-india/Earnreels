@@ -50,8 +50,15 @@ fun MainNavigation(initialKey: NavKey = TodayNavKey) {
     val context = LocalContext.current
     val backStack = rememberNavBackStack(initialKey)
 
+    // Remember shared ViewModels
+    val todayViewModel = remember(context) { TodayViewModel.create(context) }
+    val rewardsViewModel = remember(context) { RewardsViewModel.create(context) }
+    val historyViewModel = remember(context) { HistoryViewModel.create(context) }
+    val settingsViewModel = remember(context) { SettingsViewModel.create(context) }
+
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         TodayProvider.shared.refresh()
+        settingsViewModel.promoteDuePendingGoals()
     }
 
     LaunchedEffect(Unit) {
@@ -61,14 +68,9 @@ fun MainNavigation(initialKey: NavKey = TodayNavKey) {
             val delayMillis = Duration.between(now, nextMidnight).toMillis().coerceAtLeast(1_000L)
             delay(delayMillis + 250L)
             TodayProvider.shared.refresh()
+            settingsViewModel.promoteDuePendingGoals()
         }
     }
-
-    // Remember shared ViewModels
-    val todayViewModel = remember(context) { TodayViewModel.create(context) }
-    val rewardsViewModel = remember(context) { RewardsViewModel.create(context) }
-    val historyViewModel = remember(context) { HistoryViewModel.create(context) }
-    val settingsViewModel = remember(context) { SettingsViewModel.create(context) }
     val goalListViewModel = remember(context) {
         val db = EarnReelsDatabase.getInstance(context)
         val goalRepo = com.earnreels.app.data.repository.StudyGoalRepository(db.studyGoalDao())

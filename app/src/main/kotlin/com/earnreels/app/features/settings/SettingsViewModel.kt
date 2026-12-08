@@ -48,6 +48,13 @@ class SettingsViewModel(
 
     init {
         checkHealthPermissions()
+        promoteDuePendingGoals()
+    }
+
+    fun promoteDuePendingGoals() {
+        viewModelScope.launch {
+            preferences.promoteDuePendingGoals()
+        }
     }
 
     fun checkHealthPermissions() {
@@ -100,12 +107,35 @@ class SettingsViewModel(
         dailyReelsCap: Int
     ) {
         viewModelScope.launch {
-            preferences.updateDailyStepGoal(dailyStepGoal)
-            preferences.updateTargetBedtime(targetBedtimeHour, targetBedtimeMinute)
-            preferences.updateBedtimeToleranceMinutes(bedtimeToleranceMinutes)
-            preferences.updateMinSleepDuration(minSleepDurationMinutes)
-            preferences.updateDailyReelsCap(dailyReelsCap)
+            preferences.saveGoalsAndLimits(
+                dailyStepGoal = dailyStepGoal,
+                targetBedtimeHour = targetBedtimeHour,
+                targetBedtimeMinute = targetBedtimeMinute,
+                bedtimeToleranceMinutes = bedtimeToleranceMinutes,
+                minSleepDurationMinutes = minSleepDurationMinutes,
+                dailyReelsCap = dailyReelsCap
+            )
         }
+    }
+
+    fun cancelPendingStepGoal() {
+        viewModelScope.launch { preferences.cancelPendingStepGoal() }
+    }
+
+    fun cancelPendingTargetBedtime() {
+        viewModelScope.launch { preferences.cancelPendingTargetBedtime() }
+    }
+
+    fun cancelPendingBedtimeTolerance() {
+        viewModelScope.launch { preferences.cancelPendingBedtimeTolerance() }
+    }
+
+    fun cancelPendingMinSleep() {
+        viewModelScope.launch { preferences.cancelPendingMinSleep() }
+    }
+
+    fun cancelPendingDailyCap() {
+        viewModelScope.launch { preferences.cancelPendingDailyCap() }
     }
 
     fun setBlockingEnabled(enabled: Boolean) {

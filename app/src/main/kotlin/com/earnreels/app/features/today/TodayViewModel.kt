@@ -133,7 +133,7 @@ class TodayViewModel(
         todayProvider.refresh()
         val currentDate = todayProvider.currentDateString()
         viewModelScope.launch {
-            val currentSettings = settings.value
+            val currentSettings = preferences.promoteDuePendingGoals(todayProvider.currentDate())
 
             // Steps (checked independently of sleep)
             when (val stepsResult = healthConnectManager.readTodayStepsResult()) {

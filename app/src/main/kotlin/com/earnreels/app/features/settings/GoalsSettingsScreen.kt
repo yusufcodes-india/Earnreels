@@ -45,9 +45,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.earnreels.app.domain.model.AppSettings
 import com.earnreels.app.domain.model.HabitRewardType
 import com.earnreels.app.ui.components.PrimaryButton
 import com.earnreels.app.ui.theme.BorderSubtle
@@ -56,12 +59,11 @@ import com.earnreels.app.ui.theme.CardSurface
 import com.earnreels.app.ui.theme.CharcoalBackground
 import com.earnreels.app.ui.theme.ErrorRed
 import com.earnreels.app.ui.theme.LimeAccent
+import com.earnreels.app.ui.theme.SleepAccent
 import com.earnreels.app.ui.theme.Spacing
 import com.earnreels.app.ui.theme.TextMain
 import com.earnreels.app.ui.theme.TextSecondary
-import java.util.Locale
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun GoalsSettingsScreen(
     viewModel: SettingsViewModel,
@@ -70,43 +72,110 @@ fun GoalsSettingsScreen(
 ) {
     val savedSettings by viewModel.settings.collectAsStateWithLifecycle()
 
-    var stepsText by remember(savedSettings.dailyStepGoal) {
-        mutableStateOf(savedSettings.dailyStepGoal.toString())
+    GoalsSettingsContent(
+        savedSettings = savedSettings,
+        onSave = { steps, bedH, bedM, tol, sleep, cap ->
+            viewModel.saveGoalsAndLimits(
+                dailyStepGoal = steps,
+                targetBedtimeHour = bedH,
+                targetBedtimeMinute = bedM,
+                bedtimeToleranceMinutes = tol,
+                minSleepDurationMinutes = sleep,
+                dailyReelsCap = cap
+            )
+            onBack()
+        },
+        onCancelPendingSteps = { viewModel.cancelPendingStepGoal() },
+        onCancelPendingBedtime = { viewModel.cancelPendingTargetBedtime() },
+        onCancelPendingTolerance = { viewModel.cancelPendingBedtimeTolerance() },
+        onCancelPendingMinSleep = { viewModel.cancelPendingMinSleep() },
+        onCancelPendingDailyCap = { viewModel.cancelPendingDailyCap() },
+        onBack = onBack,
+        modifier = modifier
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@Composable
+fun GoalsSettingsContent(
+    savedSettings: AppSettings,
+    onSave: (
+        dailyStepGoal: Int,
+        targetBedtimeHour: Int,
+        targetBedtimeMinute: Int,
+        bedtimeToleranceMinutes: Int,
+        minSleepDurationMinutes: Int,
+        dailyReelsCap: Int
+    ) -> Unit,
+    onCancelPendingSteps: () -> Unit,
+    onCancelPendingBedtime: () -> Unit,
+    onCancelPendingTolerance: () -> Unit,
+    onCancelPendingMinSleep: () -> Unit,
+    onCancelPendingDailyCap: () -> Unit,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val initialSteps = savedSettings.pendingDailyStepGoal?.value ?: savedSettings.dailyStepGoal
+    var stepsText by remember(savedSettings.dailyStepGoal, savedSettings.pendingDailyStepGoal) {
+        mutableStateOf(initialSteps.toString())
     }
-    var stepsCustomSelected by remember(savedSettings.dailyStepGoal) {
-        mutableStateOf(savedSettings.dailyStepGoal !in GoalsLimitsValidator.STEP_PRESETS)
+    var stepsCustomSelected by remember(savedSettings.dailyStepGoal, savedSettings.pendingDailyStepGoal) {
+        mutableStateOf(initialSteps !in GoalsLimitsValidator.STEP_PRESETS)
     }
 
-    var bedtimeHour by remember(savedSettings.targetBedtimeHour) {
-        mutableIntStateOf(savedSettings.targetBedtimeHour)
+    val initialBedHour = savedSettings.pendingTargetBedtime?.hour ?: savedSettings.targetBedtimeHour
+    val initialBedMinute = savedSettings.pendingTargetBedtime?.minute ?: savedSettings.targetBedtimeMinute
+    var bedtimeHour by remember(savedSettings.targetBedtimeHour, savedSettings.pendingTargetBedtime) {
+        mutableIntStateOf(initialBedHour)
     }
-    var bedtimeMinute by remember(savedSettings.targetBedtimeMinute) {
-        mutableIntStateOf(savedSettings.targetBedtimeMinute)
+    var bedtimeMinute by remember(savedSettings.targetBedtimeMinute, savedSettings.pendingTargetBedtime) {
+        mutableIntStateOf(initialBedMinute)
     }
-    var bedtimeCustomSelected by remember(savedSettings.targetBedtimeHour, savedSettings.targetBedtimeMinute) {
-        mutableStateOf((savedSettings.targetBedtimeHour to savedSettings.targetBedtimeMinute) !in GoalsLimitsValidator.BEDTIME_PRESETS)
+    var bedtimeCustomSelected by remember(
+        savedSettings.targetBedtimeHour,
+        savedSettings.targetBedtimeMinute,
+        savedSettings.pendingTargetBedtime
+    ) {
+        mutableStateOf((initialBedHour to initialBedMinute) !in GoalsLimitsValidator.BEDTIME_PRESETS)
     }
     var showBedtimePicker by remember { mutableStateOf(false) }
 
-    var toleranceMinutes by remember(savedSettings.bedtimeToleranceMinutes) {
-        mutableIntStateOf(savedSettings.bedtimeToleranceMinutes)
+    val initialTolerance = savedSettings.pendingBedtimeToleranceMinutes?.value
+        ?: savedSettings.bedtimeToleranceMinutes
+    var toleranceMinutes by remember(
+        savedSettings.bedtimeToleranceMinutes,
+        savedSettings.pendingBedtimeToleranceMinutes
+    ) {
+        mutableIntStateOf(initialTolerance)
     }
-    var toleranceCustomSelected by remember(savedSettings.bedtimeToleranceMinutes) {
-        mutableStateOf(savedSettings.bedtimeToleranceMinutes !in GoalsLimitsValidator.TOLERANCE_PRESETS)
+    var toleranceCustomSelected by remember(
+        savedSettings.bedtimeToleranceMinutes,
+        savedSettings.pendingBedtimeToleranceMinutes
+    ) {
+        mutableStateOf(initialTolerance !in GoalsLimitsValidator.TOLERANCE_PRESETS)
     }
 
-    var minSleepMinutes by remember(savedSettings.minSleepDurationMinutes) {
-        mutableIntStateOf(savedSettings.minSleepDurationMinutes)
+    val initialSleep = savedSettings.pendingMinSleepDurationMinutes?.value
+        ?: savedSettings.minSleepDurationMinutes
+    var minSleepMinutes by remember(
+        savedSettings.minSleepDurationMinutes,
+        savedSettings.pendingMinSleepDurationMinutes
+    ) {
+        mutableIntStateOf(initialSleep)
     }
-    var sleepCustomSelected by remember(savedSettings.minSleepDurationMinutes) {
-        mutableStateOf(savedSettings.minSleepDurationMinutes !in GoalsLimitsValidator.SLEEP_PRESETS)
+    var sleepCustomSelected by remember(
+        savedSettings.minSleepDurationMinutes,
+        savedSettings.pendingMinSleepDurationMinutes
+    ) {
+        mutableStateOf(initialSleep !in GoalsLimitsValidator.SLEEP_PRESETS)
     }
 
-    var dailyCapMinutes by remember(savedSettings.dailyReelsCap) {
-        mutableIntStateOf(savedSettings.dailyReelsCap)
+    val initialCap = savedSettings.pendingDailyReelsCap?.value ?: savedSettings.dailyReelsCap
+    var dailyCapMinutes by remember(savedSettings.dailyReelsCap, savedSettings.pendingDailyReelsCap) {
+        mutableIntStateOf(initialCap)
     }
-    var capCustomSelected by remember(savedSettings.dailyReelsCap) {
-        mutableStateOf(savedSettings.dailyReelsCap !in GoalsLimitsValidator.DAILY_CAP_PRESETS)
+    var capCustomSelected by remember(savedSettings.dailyReelsCap, savedSettings.pendingDailyReelsCap) {
+        mutableStateOf(initialCap !in GoalsLimitsValidator.DAILY_CAP_PRESETS)
     }
 
     val parsedSteps = stepsText.toIntOrNull()
@@ -121,6 +190,23 @@ fun GoalsSettingsScreen(
         toleranceError == null &&
         sleepError == null &&
         capError == null
+
+    val canDelay = !savedSettings.isFirstTimeGoalsSetup
+    val stepsDelayed = canDelay && parsedSteps != null && stepsError == null &&
+        GoalLooseningGuard.isStepGoalDelayed(savedSettings.dailyStepGoal, parsedSteps)
+    val bedtimeDelayed = canDelay && bedtimeError == null &&
+        GoalLooseningGuard.isBedtimeDelayed(
+            savedSettings.targetBedtimeHour,
+            savedSettings.targetBedtimeMinute,
+            bedtimeHour,
+            bedtimeMinute
+        )
+    val toleranceDelayed = canDelay && toleranceError == null &&
+        GoalLooseningGuard.isToleranceDelayed(savedSettings.bedtimeToleranceMinutes, toleranceMinutes)
+    val sleepDelayed = canDelay && sleepError == null &&
+        GoalLooseningGuard.isMinSleepDelayed(savedSettings.minSleepDurationMinutes, minSleepMinutes)
+    val capDelayed = canDelay && capError == null &&
+        GoalLooseningGuard.isDailyCapDelayed(savedSettings.dailyReelsCap, dailyCapMinutes)
 
     Column(
         modifier = modifier
@@ -156,14 +242,22 @@ fun GoalsSettingsScreen(
         Spacer(modifier = Modifier.height(Spacing.lg))
 
         // 1. Daily Step Goal
+        val effectivePreviewSteps = if (stepsDelayed || parsedSteps == null || stepsError != null) {
+            savedSettings.dailyStepGoal
+        } else {
+            parsedSteps
+        }
         GoalEditorCard(
             title = "Daily Step Goal",
-            preview = if (parsedSteps != null && stepsError == null) {
-                "+${HabitRewardType.STEPS_GOAL.defaultMinutes} min when you reach %,d steps".format(parsedSteps)
-            } else {
-                "Range: 3,000 – 30,000 steps"
+            preview = "+${HabitRewardType.STEPS_GOAL.defaultMinutes} min when you reach %,d steps".format(effectivePreviewSteps),
+            error = stepsError,
+            delayedNote = if (stepsDelayed) {
+                "Easier goals start tomorrow. Today's goal stays at %,d steps.".format(savedSettings.dailyStepGoal)
+            } else null,
+            pendingSummary = savedSettings.pendingDailyStepGoal?.let { pending ->
+                "Today: %,d steps / From tomorrow: %,d steps".format(savedSettings.dailyStepGoal, pending.value)
             },
-            error = stepsError
+            onCancelPending = onCancelPendingSteps
         ) {
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
@@ -196,7 +290,7 @@ fun GoalsSettingsScreen(
                 ) {
                     StepperIconButton(
                         icon = Icons.Rounded.Remove,
-                        contentDescription = "Decrease step goal",
+                        contentDescription = "Decrease step goal, currently ${parsedSteps ?: savedSettings.dailyStepGoal} steps",
                         onClick = {
                             val current = (parsedSteps ?: 8000)
                             val next = (current - GoalsLimitsValidator.STEPS_STEP)
@@ -223,7 +317,7 @@ fun GoalsSettingsScreen(
                     )
                     StepperIconButton(
                         icon = Icons.Rounded.Add,
-                        contentDescription = "Increase step goal",
+                        contentDescription = "Increase step goal, currently ${parsedSteps ?: savedSettings.dailyStepGoal} steps",
                         onClick = {
                             val current = (parsedSteps ?: 8000)
                             val next = (current + GoalsLimitsValidator.STEPS_STEP)
@@ -238,10 +332,23 @@ fun GoalsSettingsScreen(
         Spacer(modifier = Modifier.height(Spacing.md))
 
         // 2. Target Bedtime
+        val effectivePreviewBedtime = savedSettings.formattedBedtime
+        val effectivePreviewTolerance = if (toleranceDelayed) {
+            savedSettings.bedtimeToleranceMinutes
+        } else {
+            toleranceMinutes
+        }
         GoalEditorCard(
             title = "Target Bedtime",
-            preview = "+${HabitRewardType.SLEEP_BEDTIME.defaultMinutes} min when you fall asleep within ${toleranceMinutes}m of ${formatTime(bedtimeHour, bedtimeMinute)}",
-            error = bedtimeError
+            preview = "+${HabitRewardType.SLEEP_BEDTIME.defaultMinutes} min when you fall asleep within ${effectivePreviewTolerance}m of $effectivePreviewBedtime",
+            error = bedtimeError,
+            delayedNote = if (bedtimeDelayed) {
+                "Easier goals start tomorrow. Today's goal stays at ${savedSettings.formattedBedtime}."
+            } else null,
+            pendingSummary = savedSettings.pendingTargetBedtime?.let { pending ->
+                "Today: ${savedSettings.formattedBedtime} / From tomorrow: ${AppSettings.formatTime(pending.hour, pending.minute)}"
+            },
+            onCancelPending = onCancelPendingBedtime
         ) {
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
@@ -250,7 +357,7 @@ fun GoalsSettingsScreen(
                 GoalsLimitsValidator.BEDTIME_PRESETS.forEach { (h, m) ->
                     val selected = !bedtimeCustomSelected && bedtimeHour == h && bedtimeMinute == m
                     GoalPresetChip(
-                        label = formatTime(h, m),
+                        label = AppSettings.formatTime(h, m),
                         selected = selected,
                         onClick = {
                             bedtimeCustomSelected = false
@@ -275,7 +382,7 @@ fun GoalsSettingsScreen(
                     modifier = Modifier.defaultMinSize(minHeight = 48.dp)
                 ) {
                     Text(
-                        text = "Pick time (${formatTime(bedtimeHour, bedtimeMinute)})",
+                        text = "Pick time (${AppSettings.formatTime(bedtimeHour, bedtimeMinute)})",
                         color = LimeAccent
                     )
                 }
@@ -287,8 +394,15 @@ fun GoalsSettingsScreen(
         // 3. Bedtime Tolerance
         GoalEditorCard(
             title = "Bedtime Tolerance",
-            preview = "Window: ±${toleranceMinutes} min around ${formatTime(bedtimeHour, bedtimeMinute)}",
-            error = toleranceError
+            preview = "Window: ±${effectivePreviewTolerance} min around $effectivePreviewBedtime",
+            error = toleranceError,
+            delayedNote = if (toleranceDelayed) {
+                "Easier goals start tomorrow. Today's goal stays at ${savedSettings.bedtimeToleranceMinutes} min."
+            } else null,
+            pendingSummary = savedSettings.pendingBedtimeToleranceMinutes?.let { pending ->
+                "Today: ${savedSettings.bedtimeToleranceMinutes} min / From tomorrow: ${pending.value} min"
+            },
+            onCancelPending = onCancelPendingTolerance
         ) {
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
@@ -315,8 +429,8 @@ fun GoalsSettingsScreen(
                 Spacer(modifier = Modifier.height(Spacing.sm))
                 ValueStepperRow(
                     label = "$toleranceMinutes min",
-                    decreaseDescription = "Decrease bedtime tolerance",
-                    increaseDescription = "Increase bedtime tolerance",
+                    decreaseDescription = "Decrease bedtime tolerance, currently $toleranceMinutes minutes",
+                    increaseDescription = "Increase bedtime tolerance, currently $toleranceMinutes minutes",
                     onDecrease = {
                         toleranceMinutes = (toleranceMinutes - GoalsLimitsValidator.TOLERANCE_STEP_MINUTES)
                             .coerceAtLeast(GoalsLimitsValidator.MIN_TOLERANCE_MINUTES)
@@ -334,10 +448,18 @@ fun GoalsSettingsScreen(
         // 4. Minimum Sleep Duration
         val sleepHours = minSleepMinutes / 60
         val sleepMins = minSleepMinutes % 60
+        val effectivePreviewSleep = if (sleepDelayed) savedSettings.minSleepDurationMinutes else minSleepMinutes
         GoalEditorCard(
             title = "Minimum Sleep Duration",
-            preview = "+${HabitRewardType.SLEEP_DURATION.defaultMinutes} min when you sleep at least ${formatDuration(minSleepMinutes)}",
-            error = sleepError
+            preview = "+${HabitRewardType.SLEEP_DURATION.defaultMinutes} min when you sleep at least ${AppSettings.formatDuration(effectivePreviewSleep)}",
+            error = sleepError,
+            delayedNote = if (sleepDelayed) {
+                "Easier goals start tomorrow. Today's goal stays at ${savedSettings.formattedMinSleep}."
+            } else null,
+            pendingSummary = savedSettings.pendingMinSleepDurationMinutes?.let { pending ->
+                "Today: ${savedSettings.formattedMinSleep} / From tomorrow: ${AppSettings.formatDuration(pending.value)}"
+            },
+            onCancelPending = onCancelPendingMinSleep
         ) {
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
@@ -346,7 +468,7 @@ fun GoalsSettingsScreen(
                 GoalsLimitsValidator.SLEEP_PRESETS.forEach { preset ->
                     val selected = !sleepCustomSelected && minSleepMinutes == preset
                     GoalPresetChip(
-                        label = formatDuration(preset),
+                        label = AppSettings.formatDuration(preset),
                         selected = selected,
                         onClick = {
                             sleepCustomSelected = false
@@ -374,8 +496,8 @@ fun GoalsSettingsScreen(
                         )
                         ValueStepperRow(
                             label = "${sleepHours}h",
-                            decreaseDescription = "Decrease sleep hours",
-                            increaseDescription = "Increase sleep hours",
+                            decreaseDescription = "Decrease sleep hours, currently $sleepHours hours",
+                            increaseDescription = "Increase sleep hours, currently $sleepHours hours",
                             onDecrease = {
                                 val nextH = (sleepHours - 1).coerceAtLeast(5)
                                 minSleepMinutes = (nextH * 60 + sleepMins)
@@ -396,8 +518,8 @@ fun GoalsSettingsScreen(
                         )
                         ValueStepperRow(
                             label = "${sleepMins}m",
-                            decreaseDescription = "Decrease sleep minutes",
-                            increaseDescription = "Increase sleep minutes",
+                            decreaseDescription = "Decrease sleep minutes, currently $sleepMins minutes",
+                            increaseDescription = "Increase sleep minutes, currently $sleepMins minutes",
                             onDecrease = {
                                 minSleepMinutes = (minSleepMinutes - GoalsLimitsValidator.SLEEP_STEP_MINUTES)
                                     .coerceAtLeast(GoalsLimitsValidator.MIN_SLEEP_MINUTES)
@@ -415,10 +537,18 @@ fun GoalsSettingsScreen(
         Spacer(modifier = Modifier.height(Spacing.md))
 
         // 5. Daily Reels Cap
+        val effectivePreviewCap = if (capDelayed) savedSettings.dailyReelsCap else dailyCapMinutes
         GoalEditorCard(
             title = "Daily Allowance Cap",
-            preview = "Maximum $dailyCapMinutes min of Reels/Shorts can be earned per day",
-            error = capError
+            preview = "Maximum $effectivePreviewCap min of Reels/Shorts can be earned per day",
+            error = capError,
+            delayedNote = if (capDelayed) {
+                "Easier goals start tomorrow. Today's goal stays at ${savedSettings.dailyReelsCap} min."
+            } else null,
+            pendingSummary = savedSettings.pendingDailyReelsCap?.let { pending ->
+                "Today: ${savedSettings.dailyReelsCap} min / From tomorrow: ${pending.value} min"
+            },
+            onCancelPending = onCancelPendingDailyCap
         ) {
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
@@ -445,8 +575,8 @@ fun GoalsSettingsScreen(
                 Spacer(modifier = Modifier.height(Spacing.sm))
                 ValueStepperRow(
                     label = "$dailyCapMinutes min",
-                    decreaseDescription = "Decrease daily cap",
-                    increaseDescription = "Increase daily cap",
+                    decreaseDescription = "Decrease daily cap, currently $dailyCapMinutes minutes",
+                    increaseDescription = "Increase daily cap, currently $dailyCapMinutes minutes",
                     onDecrease = {
                         dailyCapMinutes = (dailyCapMinutes - GoalsLimitsValidator.DAILY_CAP_STEP_MINUTES)
                             .coerceAtLeast(GoalsLimitsValidator.MIN_DAILY_CAP_MINUTES)
@@ -466,15 +596,14 @@ fun GoalsSettingsScreen(
             enabled = isFormValid,
             onClick = {
                 val steps = parsedSteps ?: return@PrimaryButton
-                viewModel.saveGoalsAndLimits(
-                    dailyStepGoal = steps,
-                    targetBedtimeHour = bedtimeHour,
-                    targetBedtimeMinute = bedtimeMinute,
-                    bedtimeToleranceMinutes = toleranceMinutes,
-                    minSleepDurationMinutes = minSleepMinutes,
-                    dailyReelsCap = dailyCapMinutes
+                onSave(
+                    steps,
+                    bedtimeHour,
+                    bedtimeMinute,
+                    toleranceMinutes,
+                    minSleepMinutes,
+                    dailyCapMinutes
                 )
-                onBack()
             }
         )
 
@@ -527,6 +656,9 @@ private fun GoalEditorCard(
     title: String,
     preview: String,
     error: String?,
+    delayedNote: String? = null,
+    pendingSummary: String? = null,
+    onCancelPending: () -> Unit = {},
     content: @Composable () -> Unit
 ) {
     Card(
@@ -547,8 +679,47 @@ private fun GoalEditorCard(
                 style = MaterialTheme.typography.bodySmall,
                 color = LimeAccent
             )
+            if (!pendingSummary.isNullOrBlank()) {
+                Spacer(modifier = Modifier.height(Spacing.xs))
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .semantics(mergeDescendants = true) {
+                            contentDescription = "Pending change: $pendingSummary"
+                        },
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = pendingSummary,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = SleepAccent,
+                        modifier = Modifier.weight(1f)
+                    )
+                    TextButton(
+                        onClick = onCancelPending,
+                        modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                    ) {
+                        Text(
+                            text = "Cancel",
+                            color = ErrorRed,
+                            modifier = Modifier.semantics {
+                                contentDescription = "Cancel pending change for $title"
+                            }
+                        )
+                    }
+                }
+            }
             Spacer(modifier = Modifier.height(Spacing.sm))
             content()
+            if (!delayedNote.isNullOrBlank()) {
+                Spacer(modifier = Modifier.height(Spacing.xs))
+                Text(
+                    text = delayedNote,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = SleepAccent
+                )
+            }
             if (!error.isNullOrBlank()) {
                 Spacer(modifier = Modifier.height(Spacing.xs))
                 Text(
@@ -626,20 +797,4 @@ private fun ValueStepperRow(
             onClick = onIncrease
         )
     }
-}
-
-private fun formatTime(hour: Int, minute: Int): String {
-    val period = if (hour >= 12) "PM" else "AM"
-    val displayHour = when {
-        hour == 0 -> 12
-        hour > 12 -> hour - 12
-        else -> hour
-    }
-    return String.format(Locale.getDefault(), "%d:%02d %s", displayHour, minute, period)
-}
-
-private fun formatDuration(totalMinutes: Int): String {
-    val h = totalMinutes / 60
-    val m = totalMinutes % 60
-    return if (m == 0) "${h}h" else "${h}h ${m}m"
 }

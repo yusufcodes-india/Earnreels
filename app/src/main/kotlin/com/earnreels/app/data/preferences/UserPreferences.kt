@@ -11,12 +11,19 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.earnreels.app.core.time.TodayProvider
 import com.earnreels.app.domain.model.AppSettings
+import com.earnreels.app.domain.model.PendingBedtime
+import com.earnreels.app.domain.model.PendingChange
 import com.earnreels.app.features.commitment.PledgeValidator
 import com.earnreels.app.features.goals.GoalCategoryValidator
+import com.earnreels.app.features.settings.GoalLooseningGuard
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import org.json.JSONArray
+import java.time.LocalDate
 
 data class CommitmentState(
     val enabled: Boolean = false,
@@ -45,12 +52,16 @@ val Context.dataStore: DataStore<Preferences> by preferencesDataStore(
 )
 
 class UserPreferences private constructor(
-    private val dataStore: DataStore<Preferences>
+    private val dataStore: DataStore<Preferences>,
+    private val todayProvider: TodayProvider = TodayProvider.shared
 ) {
-    constructor(context: Context) : this(context.dataStore)
+    constructor(context: Context) : this(context.dataStore, TodayProvider.shared)
 
     companion object {
-        fun forTest(dataStore: DataStore<Preferences>): UserPreferences = UserPreferences(dataStore)
+        fun forTest(
+            dataStore: DataStore<Preferences>,
+            todayProvider: TodayProvider = TodayProvider.shared
+        ): UserPreferences = UserPreferences(dataStore, todayProvider)
     }
 
     private object Keys {
@@ -83,19 +94,294 @@ class UserPreferences private constructor(
 
         // Custom study goal categories
         val CUSTOM_GOAL_CATEGORIES = stringPreferencesKey("custom_goal_categories")
+
+        // Pending goal-loosening guard keys
+        val GOALS_INITIALIZED = booleanPreferencesKey("goals_initialized")
+        val PENDING_DAILY_STEP_GOAL = intPreferencesKey("pending_daily_step_goal")
+        val PENDING_DAILY_STEP_GOAL_DATE = stringPreferencesKey("pending_daily_step_goal_date")
+        val PENDING_TARGET_BEDTIME_HOUR = intPreferencesKey("pending_target_bedtime_hour")
+        val PENDING_TARGET_BEDTIME_MINUTE = intPreferencesKey("pending_target_bedtime_minute")
+        val PENDING_TARGET_BEDTIME_DATE = stringPreferencesKey("pending_target_bedtime_date")
+        val PENDING_BEDTIME_TOLERANCE_MINUTES = intPreferencesKey("pending_bedtime_tolerance_minutes")
+        val PENDING_BEDTIME_TOLERANCE_DATE = stringPreferencesKey("pending_bedtime_tolerance_date")
+        val PENDING_MIN_SLEEP_MINUTES = intPreferencesKey("pending_min_sleep_minutes")
+        val PENDING_MIN_SLEEP_DATE = stringPreferencesKey("pending_min_sleep_date")
+        val PENDING_DAILY_REELS_CAP = intPreferencesKey("pending_daily_reels_cap")
+        val PENDING_DAILY_REELS_CAP_DATE = stringPreferencesKey("pending_daily_reels_cap_date")
     }
 
-    val appSettingsFlow: Flow<AppSettings> = dataStore.data.map { prefs ->
-        AppSettings(
-            dailyStepGoal = prefs[Keys.DAILY_STEP_GOAL] ?: 8000,
-            targetBedtimeHour = prefs[Keys.TARGET_BEDTIME_HOUR] ?: 23,
-            targetBedtimeMinute = prefs[Keys.TARGET_BEDTIME_MINUTE] ?: 0,
-            bedtimeToleranceMinutes = prefs[Keys.BEDTIME_TOLERANCE_MINUTES] ?: AppSettings.DEFAULT_BEDTIME_TOLERANCE_MINUTES,
-            minSleepDurationMinutes = prefs[Keys.MIN_SLEEP_MINUTES] ?: 420,
-            dailyReelsCap = prefs[Keys.DAILY_REELS_CAP] ?: AppSettings.DEFAULT_DAILY_CAP,
-            blockingEnabled = prefs[Keys.BLOCKING_ENABLED] ?: true,
-            strictModeAppBlocking = prefs[Keys.STRICT_MODE_APP_BLOCKING] ?: false
+    val appSettingsFlow: Flow<AppSettings> = combine(
+        dataStore.data,
+        todayProvider.todayDate
+    ) { prefs, today ->
+        mapPrefsToSettings(prefs, today)
+    }
+
+    private fun mapPrefsToSettings(prefs: Preferences, today: LocalDate): AppSettings {
+        val rawStepGoal = prefs[Keys.DAILY_STEP_GOAL] ?: 8000
+        val rawBedHour = prefs[Keys.TARGET_BEDTIME_HOUR] ?: 23
+        val rawBedMinute = prefs[Keys.TARGET_BEDTIME_MINUTE] ?: 0
+        val rawTolerance = prefs[Keys.BEDTIME_TOLERANCE_MINUTES] ?: AppSettings.DEFAULT_BEDTIME_TOLERANCE_MINUTES
+        val rawSleep = prefs[Keys.MIN_SLEEP_MINUTES] ?: 420
+        val rawCap = prefs[Keys.DAILY_REELS_CAP] ?: AppSettings.DEFAULT_DAILY_CAP
+
+        val rawPendingSteps = readPendingInt(prefs, Keys.PENDING_DAILY_STEP_GOAL, Keys.PENDING_DAILY_STEP_GOAL_DATE)
+        val rawPendingBedtime = readPendingBedtime(prefs)
+        val rawPendingTolerance = readPendingInt(prefs, Keys.PENDING_BEDTIME_TOLERANCE_MINUTES, Keys.PENDING_BEDTIME_TOLERANCE_DATE)
+        val rawPendingSleep = readPendingInt(prefs, Keys.PENDING_MIN_SLEEP_MINUTES, Keys.PENDING_MIN_SLEEP_DATE)
+        val rawPendingCap = readPendingInt(prefs, Keys.PENDING_DAILY_REELS_CAP, Keys.PENDING_DAILY_REELS_CAP_DATE)
+
+        val effectiveSteps = GoalLooseningGuard.resolveEffectiveValue(rawStepGoal, rawPendingSteps, today)
+        val (effectiveBedHour, effectiveBedMinute) = GoalLooseningGuard.resolveEffectiveBedtime(
+            rawBedHour,
+            rawBedMinute,
+            rawPendingBedtime,
+            today
         )
+        val effectiveTolerance = GoalLooseningGuard.resolveEffectiveValue(rawTolerance, rawPendingTolerance, today)
+        val effectiveSleep = GoalLooseningGuard.resolveEffectiveValue(rawSleep, rawPendingSleep, today)
+        val effectiveCap = GoalLooseningGuard.resolveEffectiveValue(rawCap, rawPendingCap, today)
+
+        val hasAnyGoalKey = prefs.contains(Keys.GOALS_INITIALIZED) ||
+            prefs.contains(Keys.DAILY_STEP_GOAL) ||
+            prefs.contains(Keys.TARGET_BEDTIME_HOUR) ||
+            prefs.contains(Keys.BEDTIME_TOLERANCE_MINUTES) ||
+            prefs.contains(Keys.MIN_SLEEP_MINUTES) ||
+            prefs.contains(Keys.DAILY_REELS_CAP)
+
+        return AppSettings(
+            dailyStepGoal = effectiveSteps,
+            targetBedtimeHour = effectiveBedHour,
+            targetBedtimeMinute = effectiveBedMinute,
+            bedtimeToleranceMinutes = effectiveTolerance,
+            minSleepDurationMinutes = effectiveSleep,
+            dailyReelsCap = effectiveCap,
+            blockingEnabled = prefs[Keys.BLOCKING_ENABLED] ?: true,
+            strictModeAppBlocking = prefs[Keys.STRICT_MODE_APP_BLOCKING] ?: false,
+            pendingDailyStepGoal = rawPendingSteps?.takeUnless { GoalLooseningGuard.isPendingDue(it, today) },
+            pendingTargetBedtime = rawPendingBedtime?.takeUnless { GoalLooseningGuard.isPendingBedtimeDue(it, today) },
+            pendingBedtimeToleranceMinutes = rawPendingTolerance?.takeUnless { GoalLooseningGuard.isPendingDue(it, today) },
+            pendingMinSleepDurationMinutes = rawPendingSleep?.takeUnless { GoalLooseningGuard.isPendingDue(it, today) },
+            pendingDailyReelsCap = rawPendingCap?.takeUnless { GoalLooseningGuard.isPendingDue(it, today) },
+            isFirstTimeGoalsSetup = !hasAnyGoalKey
+        )
+    }
+
+    private fun readPendingInt(
+        prefs: Preferences,
+        valueKey: Preferences.Key<Int>,
+        dateKey: Preferences.Key<String>
+    ): PendingChange<Int>? {
+        val value = prefs[valueKey] ?: return null
+        val date = prefs[dateKey] ?: return null
+        return PendingChange(value, date)
+    }
+
+    private fun readPendingBedtime(prefs: Preferences): PendingBedtime? {
+        val hour = prefs[Keys.PENDING_TARGET_BEDTIME_HOUR] ?: return null
+        val minute = prefs[Keys.PENDING_TARGET_BEDTIME_MINUTE] ?: return null
+        val date = prefs[Keys.PENDING_TARGET_BEDTIME_DATE] ?: return null
+        return PendingBedtime(hour, minute, date)
+    }
+
+    suspend fun promoteDuePendingGoals(today: LocalDate = todayProvider.currentDate()): AppSettings {
+        dataStore.edit { prefs ->
+            promoteIntIfDue(prefs, Keys.DAILY_STEP_GOAL, Keys.PENDING_DAILY_STEP_GOAL, Keys.PENDING_DAILY_STEP_GOAL_DATE, today)
+            promoteBedtimeIfDue(prefs, today)
+            promoteIntIfDue(prefs, Keys.BEDTIME_TOLERANCE_MINUTES, Keys.PENDING_BEDTIME_TOLERANCE_MINUTES, Keys.PENDING_BEDTIME_TOLERANCE_DATE, today)
+            promoteIntIfDue(prefs, Keys.MIN_SLEEP_MINUTES, Keys.PENDING_MIN_SLEEP_MINUTES, Keys.PENDING_MIN_SLEEP_DATE, today)
+            promoteIntIfDue(prefs, Keys.DAILY_REELS_CAP, Keys.PENDING_DAILY_REELS_CAP, Keys.PENDING_DAILY_REELS_CAP_DATE, today)
+        }
+        return appSettingsFlow.first()
+    }
+
+    private fun promoteIntIfDue(
+        prefs: androidx.datastore.preferences.core.MutablePreferences,
+        activeKey: Preferences.Key<Int>,
+        pendingValueKey: Preferences.Key<Int>,
+        pendingDateKey: Preferences.Key<String>,
+        today: LocalDate
+    ) {
+        val pending = readPendingInt(prefs, pendingValueKey, pendingDateKey) ?: return
+        if (GoalLooseningGuard.isPendingDue(pending, today)) {
+            prefs[activeKey] = pending.value
+            prefs.remove(pendingValueKey)
+            prefs.remove(pendingDateKey)
+        }
+    }
+
+    private fun promoteBedtimeIfDue(
+        prefs: androidx.datastore.preferences.core.MutablePreferences,
+        today: LocalDate
+    ) {
+        val pending = readPendingBedtime(prefs) ?: return
+        if (GoalLooseningGuard.isPendingBedtimeDue(pending, today)) {
+            prefs[Keys.TARGET_BEDTIME_HOUR] = pending.hour
+            prefs[Keys.TARGET_BEDTIME_MINUTE] = pending.minute
+            prefs.remove(Keys.PENDING_TARGET_BEDTIME_HOUR)
+            prefs.remove(Keys.PENDING_TARGET_BEDTIME_MINUTE)
+            prefs.remove(Keys.PENDING_TARGET_BEDTIME_DATE)
+        }
+    }
+
+    suspend fun saveGoalsAndLimits(
+        dailyStepGoal: Int,
+        targetBedtimeHour: Int,
+        targetBedtimeMinute: Int,
+        bedtimeToleranceMinutes: Int,
+        minSleepDurationMinutes: Int,
+        dailyReelsCap: Int,
+        today: LocalDate = todayProvider.currentDate()
+    ) {
+        val tomorrowStr = today.plusDays(1).toString()
+        dataStore.edit { prefs ->
+            val current = mapPrefsToSettings(prefs, today)
+            // Promote any due pending values into active keys before applying new edits
+            promoteIntIfDue(prefs, Keys.DAILY_STEP_GOAL, Keys.PENDING_DAILY_STEP_GOAL, Keys.PENDING_DAILY_STEP_GOAL_DATE, today)
+            promoteBedtimeIfDue(prefs, today)
+            promoteIntIfDue(prefs, Keys.BEDTIME_TOLERANCE_MINUTES, Keys.PENDING_BEDTIME_TOLERANCE_MINUTES, Keys.PENDING_BEDTIME_TOLERANCE_DATE, today)
+            promoteIntIfDue(prefs, Keys.MIN_SLEEP_MINUTES, Keys.PENDING_MIN_SLEEP_MINUTES, Keys.PENDING_MIN_SLEEP_DATE, today)
+            promoteIntIfDue(prefs, Keys.DAILY_REELS_CAP, Keys.PENDING_DAILY_REELS_CAP, Keys.PENDING_DAILY_REELS_CAP_DATE, today)
+
+            if (current.isFirstTimeGoalsSetup) {
+                prefs[Keys.DAILY_STEP_GOAL] = dailyStepGoal
+                prefs[Keys.TARGET_BEDTIME_HOUR] = targetBedtimeHour
+                prefs[Keys.TARGET_BEDTIME_MINUTE] = targetBedtimeMinute
+                prefs[Keys.BEDTIME_TOLERANCE_MINUTES] = bedtimeToleranceMinutes
+                prefs[Keys.MIN_SLEEP_MINUTES] = minSleepDurationMinutes
+                prefs[Keys.DAILY_REELS_CAP] = dailyReelsCap
+                prefs[Keys.GOALS_INITIALIZED] = true
+                return@edit
+            }
+
+            prefs[Keys.GOALS_INITIALIZED] = true
+
+            // 1. Steps: raising = immediate, lowering = tomorrow, same = cancel pending
+            applyIntGoalEdit(
+                prefs = prefs,
+                currentEffective = current.dailyStepGoal,
+                proposed = dailyStepGoal,
+                isDelayed = GoalLooseningGuard.isStepGoalDelayed(current.dailyStepGoal, dailyStepGoal),
+                tomorrowStr = tomorrowStr,
+                activeKey = Keys.DAILY_STEP_GOAL,
+                pendingValueKey = Keys.PENDING_DAILY_STEP_GOAL,
+                pendingDateKey = Keys.PENDING_DAILY_STEP_GOAL_DATE
+            )
+
+            // 2. Min sleep: raising = immediate, lowering = tomorrow, same = cancel pending
+            applyIntGoalEdit(
+                prefs = prefs,
+                currentEffective = current.minSleepDurationMinutes,
+                proposed = minSleepDurationMinutes,
+                isDelayed = GoalLooseningGuard.isMinSleepDelayed(current.minSleepDurationMinutes, minSleepDurationMinutes),
+                tomorrowStr = tomorrowStr,
+                activeKey = Keys.MIN_SLEEP_MINUTES,
+                pendingValueKey = Keys.PENDING_MIN_SLEEP_MINUTES,
+                pendingDateKey = Keys.PENDING_MIN_SLEEP_DATE
+            )
+
+            // 3. Bedtime tolerance: lowering = immediate, raising = tomorrow, same = cancel pending
+            applyIntGoalEdit(
+                prefs = prefs,
+                currentEffective = current.bedtimeToleranceMinutes,
+                proposed = bedtimeToleranceMinutes,
+                isDelayed = GoalLooseningGuard.isToleranceDelayed(current.bedtimeToleranceMinutes, bedtimeToleranceMinutes),
+                tomorrowStr = tomorrowStr,
+                activeKey = Keys.BEDTIME_TOLERANCE_MINUTES,
+                pendingValueKey = Keys.PENDING_BEDTIME_TOLERANCE_MINUTES,
+                pendingDateKey = Keys.PENDING_BEDTIME_TOLERANCE_DATE
+            )
+
+            // 4. Daily Reels cap: lowering = immediate, raising = tomorrow, same = cancel pending
+            applyIntGoalEdit(
+                prefs = prefs,
+                currentEffective = current.dailyReelsCap,
+                proposed = dailyReelsCap,
+                isDelayed = GoalLooseningGuard.isDailyCapDelayed(current.dailyReelsCap, dailyReelsCap),
+                tomorrowStr = tomorrowStr,
+                activeKey = Keys.DAILY_REELS_CAP,
+                pendingValueKey = Keys.PENDING_DAILY_REELS_CAP,
+                pendingDateKey = Keys.PENDING_DAILY_REELS_CAP_DATE
+            )
+
+            // 5. Target bedtime: any change = tomorrow, same = cancel pending
+            if (GoalLooseningGuard.isBedtimeDelayed(
+                    current.targetBedtimeHour,
+                    current.targetBedtimeMinute,
+                    targetBedtimeHour,
+                    targetBedtimeMinute
+                )
+            ) {
+                prefs[Keys.TARGET_BEDTIME_HOUR] = current.targetBedtimeHour
+                prefs[Keys.TARGET_BEDTIME_MINUTE] = current.targetBedtimeMinute
+                prefs[Keys.PENDING_TARGET_BEDTIME_HOUR] = targetBedtimeHour
+                prefs[Keys.PENDING_TARGET_BEDTIME_MINUTE] = targetBedtimeMinute
+                prefs[Keys.PENDING_TARGET_BEDTIME_DATE] = tomorrowStr
+            } else {
+                prefs[Keys.TARGET_BEDTIME_HOUR] = targetBedtimeHour
+                prefs[Keys.TARGET_BEDTIME_MINUTE] = targetBedtimeMinute
+                prefs.remove(Keys.PENDING_TARGET_BEDTIME_HOUR)
+                prefs.remove(Keys.PENDING_TARGET_BEDTIME_MINUTE)
+                prefs.remove(Keys.PENDING_TARGET_BEDTIME_DATE)
+            }
+        }
+    }
+
+    private fun applyIntGoalEdit(
+        prefs: androidx.datastore.preferences.core.MutablePreferences,
+        currentEffective: Int,
+        proposed: Int,
+        isDelayed: Boolean,
+        tomorrowStr: String,
+        activeKey: Preferences.Key<Int>,
+        pendingValueKey: Preferences.Key<Int>,
+        pendingDateKey: Preferences.Key<String>
+    ) {
+        if (isDelayed) {
+            prefs[activeKey] = currentEffective
+            prefs[pendingValueKey] = proposed
+            prefs[pendingDateKey] = tomorrowStr
+        } else {
+            prefs[activeKey] = proposed
+            prefs.remove(pendingValueKey)
+            prefs.remove(pendingDateKey)
+        }
+    }
+
+    suspend fun cancelPendingStepGoal() {
+        dataStore.edit {
+            it.remove(Keys.PENDING_DAILY_STEP_GOAL)
+            it.remove(Keys.PENDING_DAILY_STEP_GOAL_DATE)
+        }
+    }
+
+    suspend fun cancelPendingTargetBedtime() {
+        dataStore.edit {
+            it.remove(Keys.PENDING_TARGET_BEDTIME_HOUR)
+            it.remove(Keys.PENDING_TARGET_BEDTIME_MINUTE)
+            it.remove(Keys.PENDING_TARGET_BEDTIME_DATE)
+        }
+    }
+
+    suspend fun cancelPendingBedtimeTolerance() {
+        dataStore.edit {
+            it.remove(Keys.PENDING_BEDTIME_TOLERANCE_MINUTES)
+            it.remove(Keys.PENDING_BEDTIME_TOLERANCE_DATE)
+        }
+    }
+
+    suspend fun cancelPendingMinSleep() {
+        dataStore.edit {
+            it.remove(Keys.PENDING_MIN_SLEEP_MINUTES)
+            it.remove(Keys.PENDING_MIN_SLEEP_DATE)
+        }
+    }
+
+    suspend fun cancelPendingDailyCap() {
+        dataStore.edit {
+            it.remove(Keys.PENDING_DAILY_REELS_CAP)
+            it.remove(Keys.PENDING_DAILY_REELS_CAP_DATE)
+        }
     }
 
     suspend fun updateDailyStepGoal(goal: Int) {
