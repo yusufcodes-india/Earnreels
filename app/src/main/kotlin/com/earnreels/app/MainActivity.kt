@@ -45,16 +45,28 @@ class MainActivity : ComponentActivity() {
             ContextCompat.RECEIVER_NOT_EXPORTED
         )
 
+        val isHealthRationaleIntent = intent?.action == ACTION_SHOW_PERMISSIONS_RATIONALE ||
+            intent?.action == ACTION_VIEW_PERMISSION_USAGE
+
         setContent {
             EarnReelsTheme {
                 Surface(
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background
                 ) {
-                    MainNavigation()
+                    MainNavigation(
+                        initialKey = if (isHealthRationaleIntent) HealthRationaleNavKey else TodayNavKey
+                    )
                 }
             }
         }
+    }
+
+    companion object {
+        private const val ACTION_SHOW_PERMISSIONS_RATIONALE =
+            "androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE"
+        private const val ACTION_VIEW_PERMISSION_USAGE =
+            "android.intent.action.VIEW_PERMISSION_USAGE"
     }
 
     override fun onResume() {

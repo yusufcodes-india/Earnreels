@@ -21,10 +21,18 @@ class SleepRepository(
         return summaryDao.getSummaryForDate(date).map { it?.toDomain() }
     }
 
+    suspend fun hasSleepLoggedOrRewarded(date: String): Boolean {
+        val summary = summaryDao.getSummaryForDateSync(date)
+        if (summary != null && summary.sleepDurationMinutes > 0) return true
+        return rewardsRepository.hasRewardForDate(date, HabitRewardType.SLEEP_BEDTIME) ||
+            rewardsRepository.hasRewardForDate(date, HabitRewardType.SLEEP_DURATION)
+    }
+
     /**
      * Evaluates sleep session against user bedtime and duration goals.
      * Bedtime window is targetBedtime +/- bedtimeToleranceMinutes.
      * Duration meets goal if total duration in minutes >= minDurationMinutes.
+     * When [computedDurationMinutes] is provided, it is used directly instead of recomputing end - start.
      */
     suspend fun evaluateSleepSession(
         date: String,
@@ -34,7 +42,9 @@ class SleepRepository(
         targetBedtimeMinute: Int = 0,
         bedtimeToleranceMinutes: Int = 30,
         minDurationMinutes: Int = 420, // 7 hours
-        zone: ZoneId = ZoneId.systemDefault()
+        zone: ZoneId = ZoneId.systemDefault(),
+        computedDurationMinutes: Int? = null,
+        sourceLabel: String? = null
     ): SleepEvaluationResult {
         if (endTimeEpochMillis <= startTimeEpochMillis) {
             return SleepEvaluationResult(
@@ -47,17 +57,19 @@ class SleepRepository(
         val startDateTime = Instant.ofEpochMilli(startTimeEpochMillis).atZone(zone)
         val endDateTime = Instant.ofEpochMilli(endTimeEpochMillis).atZone(zone)
 
-        val durationMinutes = ChronoUnit.MINUTES.between(startDateTime, endDateTime).toInt().coerceAtLeast(0)
+        val durationMinutes = (computedDurationMinutes
+            ?: ChronoUnit.MINUTES.between(startDateTime, endDateTime).toInt()).coerceAtLeast(0)
 
         // Evaluate bedtime window (+/- bedtimeToleranceMinutes from target)
         val actualBedtime = startDateTime.toLocalTime()
         val targetBedtime = LocalTime.of(targetBedtimeHour, targetBedtimeMinute)
         val diffMinutes = abs(ChronoUnit.MINUTES.between(targetBedtime, actualBedtime))
-        // Account for day wrap (e.g., 23:30 vs 00:15)
+        // Account for day wrap (e.g., 23:50 vs 00:10 = 20m)
         val normalizedDiffMinutes = minOf(diffMinutes, 1440 - diffMinutes)
         val isOnTime = normalizedDiffMinutes <= bedtimeToleranceMinutes
 
         val isDurationMet = durationMinutes >= minDurationMinutes
+        val prefix = if (!sourceLabel.isNullOrBlank()) "$sourceLabel: " else ""
 
         var bedtimeAwarded = 0
         if (isOnTime) {
@@ -65,7 +77,7 @@ class SleepRepository(
                 date = date,
                 habitType = HabitRewardType.SLEEP_BEDTIME,
                 rewardMinutes = HabitRewardType.SLEEP_BEDTIME.defaultMinutes,
-                description = "Bedtime routine followed (within ${bedtimeToleranceMinutes}m of goal)",
+                description = "${prefix}Bedtime routine followed (within ${bedtimeToleranceMinutes}m of goal)",
                 allowMultipleSameDay = false
             )
         }
@@ -76,7 +88,7 @@ class SleepRepository(
                 date = date,
                 habitType = HabitRewardType.SLEEP_DURATION,
                 rewardMinutes = HabitRewardType.SLEEP_DURATION.defaultMinutes,
-                description = "Minimum sleep duration reached ($durationMinutes m)",
+                description = "${prefix}Minimum sleep duration reached ($durationMinutes m)",
                 allowMultipleSameDay = false
             )
         }

@@ -8,6 +8,7 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.earnreels.app.domain.model.AppSettings
@@ -18,6 +19,22 @@ import kotlinx.coroutines.flow.map
 data class CommitmentState(
     val enabled: Boolean = false,
     val pledge: String = ""
+)
+
+enum class SleepSyncState {
+    NEVER_SYNCED,
+    SYNCED,
+    NO_DATA,
+    PERMISSION_MISSING,
+    NOT_INSTALLED,
+    NEEDS_UPDATE,
+    NOT_SUPPORTED,
+    ERROR
+}
+
+data class SleepSyncMetadata(
+    val state: SleepSyncState = SleepSyncState.NEVER_SYNCED,
+    val lastSyncedAtMillis: Long? = null
 )
 
 val Context.dataStore: DataStore<Preferences> by preferencesDataStore(
@@ -57,6 +74,10 @@ class UserPreferences private constructor(
         // Commitment Mode
         val COMMITMENT_MODE_ENABLED = booleanPreferencesKey("commitment_mode_enabled")
         val COMMITMENT_PLEDGE = stringPreferencesKey("commitment_pledge")
+
+        // Sleep sync metadata
+        val SLEEP_SYNC_STATE = stringPreferencesKey("sleep_sync_state")
+        val SLEEP_LAST_SYNC_TIMESTAMP = longPreferencesKey("sleep_last_sync_timestamp")
     }
 
     val appSettingsFlow: Flow<AppSettings> = dataStore.data.map { prefs ->
@@ -126,6 +147,26 @@ class UserPreferences private constructor(
         dataStore.edit {
             it[Keys.COMMITMENT_MODE_ENABLED] = false
             it.remove(Keys.COMMITMENT_PLEDGE)
+        }
+    }
+
+    val sleepSyncMetadataFlow: Flow<SleepSyncMetadata> = dataStore.data.map { prefs ->
+        val stateName = prefs[Keys.SLEEP_SYNC_STATE]
+        val parsedState = stateName?.let {
+            runCatching { SleepSyncState.valueOf(it) }.getOrNull()
+        } ?: SleepSyncState.NEVER_SYNCED
+        SleepSyncMetadata(
+            state = parsedState,
+            lastSyncedAtMillis = prefs[Keys.SLEEP_LAST_SYNC_TIMESTAMP]
+        )
+    }
+
+    suspend fun updateSleepSyncMetadata(state: SleepSyncState, lastSyncedAtMillis: Long? = null) {
+        dataStore.edit { prefs ->
+            prefs[Keys.SLEEP_SYNC_STATE] = state.name
+            if (lastSyncedAtMillis != null) {
+                prefs[Keys.SLEEP_LAST_SYNC_TIMESTAMP] = lastSyncedAtMillis
+            }
         }
     }
 

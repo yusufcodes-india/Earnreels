@@ -41,11 +41,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.health.connect.client.PermissionController
+import com.earnreels.app.config.ExternalIntentHelper
 import com.earnreels.app.health.HealthConnectManager
 import com.earnreels.app.health.HealthConnectStatus
+import com.earnreels.app.ui.components.SleepStatusRow
 import com.earnreels.app.ui.theme.BorderSubtle
 import com.earnreels.app.ui.theme.CardShape
 import com.earnreels.app.ui.theme.CardSurface
@@ -70,6 +74,11 @@ fun SettingsScreen(
     val commitmentState by viewModel.commitmentState.collectAsStateWithLifecycle()
     val healthConnectStatus by viewModel.healthConnectStatus.collectAsStateWithLifecycle()
     val hasHealthPermissions by viewModel.hasHealthPermissions.collectAsStateWithLifecycle()
+    val sleepSyncMetadata by viewModel.sleepSyncMetadata.collectAsStateWithLifecycle()
+
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        viewModel.checkHealthPermissions()
+    }
 
     var showResetDialog by remember { mutableStateOf(false) }
     var showAccessibilityDisclosure by remember { mutableStateOf(false) }
@@ -324,6 +333,7 @@ fun SettingsScreen(
                         hasHealthPermissions -> "Connected & Active"
                         healthConnectStatus == HealthConnectStatus.AVAILABLE -> "Permissions Required"
                         healthConnectStatus == HealthConnectStatus.NOT_INSTALLED -> "Not Installed"
+                        healthConnectStatus == HealthConnectStatus.NEEDS_UPDATE -> "Update Required"
                         else -> "Unavailable"
                     },
                     onClick = {
@@ -332,6 +342,25 @@ fun SettingsScreen(
                 )
             }
         }
+
+        Spacer(modifier = Modifier.height(Spacing.md))
+
+        val healthManager = remember(context) { HealthConnectManager(context) }
+        SleepStatusRow(
+            metadata = sleepSyncMetadata,
+            onGrantPermission = {
+                healthConnectLauncher.launch(healthManager.permissions)
+            },
+            onInstallOrUpdate = {
+                ExternalIntentHelper.openExternalUrl(
+                    context,
+                    HealthConnectManager.PLAY_STORE_HEALTH_CONNECT_URL
+                )
+            },
+            onOpenHealthConnectSettings = {
+                runCatching { context.startActivity(healthManager.openHealthConnectSettingsIntent()) }
+            }
+        )
 
         Spacer(modifier = Modifier.height(Spacing.xl))
 
@@ -588,10 +617,12 @@ fun SettingsScreen(
                         if (healthConnectStatus == HealthConnectStatus.AVAILABLE) {
                             val healthManager = HealthConnectManager(context)
                             healthConnectLauncher.launch(healthManager.permissions)
-                        } else if (healthConnectStatus == HealthConnectStatus.NOT_INSTALLED) {
-                            com.earnreels.app.config.ExternalIntentHelper.openExternalUrl(
+                        } else if (healthConnectStatus == HealthConnectStatus.NOT_INSTALLED ||
+                            healthConnectStatus == HealthConnectStatus.NEEDS_UPDATE
+                        ) {
+                            ExternalIntentHelper.openExternalUrl(
                                 context,
-                                "https://play.google.com/store/apps/details?id=com.google.android.apps.healthdata"
+                                HealthConnectManager.PLAY_STORE_HEALTH_CONNECT_URL
                             )
                         } else {
                             viewModel.checkHealthPermissions()

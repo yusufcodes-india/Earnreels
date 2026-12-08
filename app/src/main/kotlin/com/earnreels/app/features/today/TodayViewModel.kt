@@ -5,6 +5,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.earnreels.app.core.time.TodayProvider
 import com.earnreels.app.data.local.EarnReelsDatabase
+import com.earnreels.app.data.preferences.SleepSyncMetadata
+import com.earnreels.app.data.preferences.SleepSyncState
 import com.earnreels.app.data.preferences.UserPreferences
 import com.earnreels.app.data.repository.FocusRepository
 import com.earnreels.app.data.repository.RewardsRepository
@@ -20,6 +22,7 @@ import com.earnreels.app.domain.model.StudyGoal
 import com.earnreels.app.domain.model.StudyGoalCategory
 import com.earnreels.app.domain.model.WorkoutType
 import com.earnreels.app.health.HealthConnectManager
+import com.earnreels.app.health.HealthReadResult
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -30,6 +33,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.LocalDate
+import java.time.ZoneId
 
 data class TodayUiState(
     val date: String = LocalDate.now().toString(),
@@ -85,6 +89,12 @@ class TodayViewModel(
         .flatMapLatest { date -> focusRepository.getTotalCompletedFocusMinutes(date) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0)
 
+    val sleepSyncMetadata: StateFlow<SleepSyncMetadata> = preferences.sleepSyncMetadataFlow
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), SleepSyncMetadata())
+
+    private val _manualSleepError = MutableStateFlow<String?>(null)
+    val manualSleepError: StateFlow<String?> = _manualSleepError.asStateFlow()
+
     private val _isWorkoutDialogOpen = MutableStateFlow(false)
     val isWorkoutDialogOpen: StateFlow<Boolean> = _isWorkoutDialogOpen.asStateFlow()
 
@@ -120,34 +130,117 @@ class TodayViewModel(
     }
 
     fun refreshHealthData() {
+        todayProvider.refresh()
         val currentDate = todayProvider.currentDateString()
         viewModelScope.launch {
-            if (healthConnectManager.hasAllPermissions()) {
-                // Steps
-                val currentSteps = healthConnectManager.readTodaySteps().toInt()
-                val currentSettings = settings.value
-                val stepsAwarded = stepsRepository.updateSteps(currentDate, currentSteps, currentSettings.dailyStepGoal)
-                if (stepsAwarded > 0 || (currentSettings.dailyStepGoal > 0 && currentSteps >= currentSettings.dailyStepGoal)) {
-                    streakRepository.recordHabitCompletion(StreakRepository.STEPS, currentDate)
-                }
+            val currentSettings = settings.value
 
-                // Sleep
-                val sleep = healthConnectManager.readLastNightSleepSession()
-                if (sleep != null) {
+            // Steps (checked independently of sleep)
+            when (val stepsResult = healthConnectManager.readTodayStepsResult()) {
+                is HealthReadResult.Success -> {
+                    val currentSteps = stepsResult.data.toInt()
+                    val stepsAwarded = stepsRepository.updateSteps(
+                        currentDate,
+                        currentSteps,
+                        currentSettings.dailyStepGoal
+                    )
+                    if (stepsAwarded > 0 || (currentSettings.dailyStepGoal > 0 && currentSteps >= currentSettings.dailyStepGoal)) {
+                        streakRepository.recordHabitCompletion(StreakRepository.STEPS, currentDate)
+                    }
+                }
+                else -> Unit
+            }
+
+            // Sleep (checked independently of steps)
+            when (val sleepRead = healthConnectManager.readLastNightSleepResult()) {
+                is HealthReadResult.Success -> {
+                    val sleep = sleepRead.data
+                    val bedZone: ZoneId = sleep.startZoneOffset ?: ZoneId.systemDefault()
+                    val wakeZone: ZoneId = sleep.endZoneOffset ?: ZoneId.systemDefault()
+                    val wakeDate = sleep.endTime.atZone(wakeZone).toLocalDate().toString()
                     val sleepResult = sleepRepository.evaluateSleepSession(
-                        date = currentDate,
+                        date = wakeDate,
                         startTimeEpochMillis = sleep.startTime.toEpochMilli(),
                         endTimeEpochMillis = sleep.endTime.toEpochMilli(),
                         targetBedtimeHour = currentSettings.targetBedtimeHour,
                         targetBedtimeMinute = currentSettings.targetBedtimeMinute,
                         bedtimeToleranceMinutes = currentSettings.bedtimeToleranceMinutes,
-                        minDurationMinutes = currentSettings.minSleepDurationMinutes
+                        minDurationMinutes = currentSettings.minSleepDurationMinutes,
+                        zone = bedZone,
+                        computedDurationMinutes = sleep.durationMinutes.toInt()
                     )
                     if (sleepResult.totalMinutesAwarded > 0 || sleepResult.bedtimeOnTime || sleepResult.durationMet) {
-                        streakRepository.recordHabitCompletion(StreakRepository.SLEEP, currentDate)
+                        streakRepository.recordHabitCompletion(StreakRepository.SLEEP, wakeDate)
                     }
+                    preferences.updateSleepSyncMetadata(SleepSyncState.SYNCED, System.currentTimeMillis())
                 }
+                HealthReadResult.NoData ->
+                    preferences.updateSleepSyncMetadata(SleepSyncState.NO_DATA)
+                HealthReadResult.PermissionMissing ->
+                    preferences.updateSleepSyncMetadata(SleepSyncState.PERMISSION_MISSING)
+                HealthReadResult.NotInstalled ->
+                    preferences.updateSleepSyncMetadata(SleepSyncState.NOT_INSTALLED)
+                HealthReadResult.NeedsUpdate ->
+                    preferences.updateSleepSyncMetadata(SleepSyncState.NEEDS_UPDATE)
+                HealthReadResult.NotSupported ->
+                    preferences.updateSleepSyncMetadata(SleepSyncState.NOT_SUPPORTED)
+                is HealthReadResult.Error ->
+                    preferences.updateSleepSyncMetadata(SleepSyncState.ERROR)
             }
+        }
+    }
+
+    fun clearManualSleepError() {
+        _manualSleepError.value = null
+    }
+
+    fun logManualSleep(
+        bedHour: Int,
+        bedMinute: Int,
+        wakeHour: Int,
+        wakeMinute: Int,
+        onSuccess: () -> Unit = {}
+    ) {
+        viewModelScope.launch {
+            val wakeDate = todayProvider.currentDate()
+            val wakeDateStr = wakeDate.toString()
+            if (sleepRepository.hasSleepLoggedOrRewarded(wakeDateStr)) {
+                _manualSleepError.value = "Sleep already logged for today"
+                return@launch
+            }
+
+            val zone = ZoneId.systemDefault()
+            val wakeDateTime = wakeDate.atTime(wakeHour, wakeMinute).atZone(zone)
+            val bedDate = if (bedHour > wakeHour || (bedHour == wakeHour && bedMinute >= wakeMinute)) {
+                wakeDate.minusDays(1)
+            } else {
+                wakeDate
+            }
+            val bedDateTime = bedDate.atTime(bedHour, bedMinute).atZone(zone)
+            val startMillis = bedDateTime.toInstant().toEpochMilli()
+            val endMillis = wakeDateTime.toInstant().toEpochMilli()
+            if (endMillis <= startMillis) {
+                _manualSleepError.value = "Wake time must be after bedtime"
+                return@launch
+            }
+
+            val currentSettings = settings.value
+            val result = sleepRepository.evaluateSleepSession(
+                date = wakeDateStr,
+                startTimeEpochMillis = startMillis,
+                endTimeEpochMillis = endMillis,
+                targetBedtimeHour = currentSettings.targetBedtimeHour,
+                targetBedtimeMinute = currentSettings.targetBedtimeMinute,
+                bedtimeToleranceMinutes = currentSettings.bedtimeToleranceMinutes,
+                minDurationMinutes = currentSettings.minSleepDurationMinutes,
+                zone = zone,
+                sourceLabel = "Manual"
+            )
+            if (result.totalMinutesAwarded > 0 || result.bedtimeOnTime || result.durationMet) {
+                streakRepository.recordHabitCompletion(StreakRepository.SLEEP, wakeDateStr)
+            }
+            _manualSleepError.value = null
+            onSuccess()
         }
     }
 

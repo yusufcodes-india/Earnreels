@@ -1,5 +1,6 @@
 package com.earnreels.app.features.today
 
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -23,20 +24,32 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.health.connect.client.PermissionController
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.earnreels.app.config.ExternalIntentHelper
+import com.earnreels.app.data.preferences.SleepSyncMetadata
 import com.earnreels.app.domain.model.AppSettings
 import com.earnreels.app.domain.model.DailyHabitSummary
 import com.earnreels.app.domain.model.ReelsAllowance
+import com.earnreels.app.health.HealthConnectManager
 import com.earnreels.app.ui.components.BottomNavBar
 import com.earnreels.app.ui.components.HabitCard
+import com.earnreels.app.ui.components.ManualSleepEntryDialog
 import com.earnreels.app.ui.components.NavTab
 import com.earnreels.app.ui.components.PrimaryButton
 import com.earnreels.app.ui.components.ReelsWalletRing
 import com.earnreels.app.ui.components.RewardCard
+import com.earnreels.app.ui.components.SleepStatusRow
 import com.earnreels.app.ui.theme.EarnReelsTheme
 import com.earnreels.app.ui.theme.GraphiteBackground
 import com.earnreels.app.ui.theme.PrimaryText
@@ -66,12 +79,27 @@ fun TodayScreen(
     onSelectTab: (NavTab) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val context = LocalContext.current
     val allowance by viewModel.allowance.collectAsStateWithLifecycle()
     val summary by viewModel.summary.collectAsStateWithLifecycle()
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val completedFocus by viewModel.completedFocusMinutes.collectAsStateWithLifecycle()
+    val sleepSyncMetadata by viewModel.sleepSyncMetadata.collectAsStateWithLifecycle()
+    val manualSleepError by viewModel.manualSleepError.collectAsStateWithLifecycle()
+    var showManualSleepDialog by remember { mutableStateOf(false) }
+
+    val healthManager = remember(context) { HealthConnectManager(context) }
+    val healthPermissionLauncher = rememberLauncherForActivityResult(
+        contract = PermissionController.createRequestPermissionResultContract()
+    ) {
+        viewModel.refreshHealthData()
+    }
 
     LaunchedEffect(Unit) {
+        viewModel.refreshHealthData()
+    }
+
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         viewModel.refreshHealthData()
     }
 
@@ -80,11 +108,45 @@ fun TodayScreen(
         summary = summary,
         settings = settings,
         completedFocusMinutes = completedFocus,
+        sleepSyncMetadata = sleepSyncMetadata,
+        onGrantSleepPermission = {
+            healthPermissionLauncher.launch(healthManager.permissions)
+        },
+        onInstallOrUpdateHealthConnect = {
+            ExternalIntentHelper.openExternalUrl(
+                context,
+                HealthConnectManager.PLAY_STORE_HEALTH_CONNECT_URL
+            )
+        },
+        onOpenHealthConnectSettings = {
+            runCatching { context.startActivity(healthManager.openHealthConnectSettingsIntent()) }
+        },
+        onLogManualSleep = {
+            viewModel.clearManualSleepError()
+            showManualSleepDialog = true
+        },
         onStartFocus = onStartFocus,
         onOpenSettings = onOpenSettings,
         onSelectTab = onSelectTab,
         modifier = modifier
     )
+
+    if (showManualSleepDialog) {
+        ManualSleepEntryDialog(
+            defaultBedHour = settings.targetBedtimeHour,
+            defaultBedMinute = settings.targetBedtimeMinute,
+            errorMessage = manualSleepError,
+            onDismiss = {
+                viewModel.clearManualSleepError()
+                showManualSleepDialog = false
+            },
+            onConfirm = { bedH, bedM, wakeH, wakeM ->
+                viewModel.logManualSleep(bedH, bedM, wakeH, wakeM) {
+                    showManualSleepDialog = false
+                }
+            }
+        )
+    }
 }
 
 @Composable
@@ -93,6 +155,11 @@ fun TodayDashboardContent(
     summary: DailyHabitSummary?,
     settings: AppSettings,
     completedFocusMinutes: Int,
+    sleepSyncMetadata: SleepSyncMetadata = SleepSyncMetadata(),
+    onGrantSleepPermission: () -> Unit = {},
+    onInstallOrUpdateHealthConnect: () -> Unit = {},
+    onOpenHealthConnectSettings: () -> Unit = {},
+    onLogManualSleep: () -> Unit = {},
     onStartFocus: () -> Unit,
     onOpenSettings: () -> Unit,
     onSelectTab: (NavTab) -> Unit,
@@ -204,6 +271,15 @@ fun TodayDashboardContent(
                         (sleepMinutes.toFloat() / settings.minSleepDurationMinutes.toFloat()).coerceIn(0f, 1f)
                     } else 0f,
                     accentColor = SleepAccent
+                )
+
+                SleepStatusRow(
+                    metadata = sleepSyncMetadata,
+                    onGrantPermission = onGrantSleepPermission,
+                    onInstallOrUpdate = onInstallOrUpdateHealthConnect,
+                    onOpenHealthConnectSettings = onOpenHealthConnectSettings,
+                    onLogManualSleep = onLogManualSleep,
+                    showManualLogAction = sleepMinutes == 0
                 )
             }
 

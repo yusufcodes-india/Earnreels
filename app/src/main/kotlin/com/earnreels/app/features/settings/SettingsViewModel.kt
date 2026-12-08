@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.earnreels.app.data.local.EarnReelsDatabase
 import com.earnreels.app.data.preferences.CommitmentState
+import com.earnreels.app.data.preferences.SleepSyncMetadata
 import com.earnreels.app.data.preferences.UserPreferences
 import com.earnreels.app.domain.model.AppSettings
 import com.earnreels.app.health.HealthConnectManager
@@ -30,19 +31,33 @@ class SettingsViewModel(
     val commitmentState: StateFlow<CommitmentState> = preferences.commitmentStateFlow
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), CommitmentState())
 
+    val sleepSyncMetadata: StateFlow<SleepSyncMetadata> = preferences.sleepSyncMetadataFlow
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), SleepSyncMetadata())
+
     private val _healthConnectStatus = MutableStateFlow(healthConnectManager.checkAvailability())
     val healthConnectStatus: StateFlow<HealthConnectStatus> = _healthConnectStatus.asStateFlow()
 
     private val _hasHealthPermissions = MutableStateFlow(false)
     val hasHealthPermissions: StateFlow<Boolean> = _hasHealthPermissions.asStateFlow()
 
+    private val _hasStepsPermission = MutableStateFlow(false)
+    val hasStepsPermission: StateFlow<Boolean> = _hasStepsPermission.asStateFlow()
+
+    private val _hasSleepPermission = MutableStateFlow(false)
+    val hasSleepPermission: StateFlow<Boolean> = _hasSleepPermission.asStateFlow()
+
     init {
         checkHealthPermissions()
     }
 
     fun checkHealthPermissions() {
+        _healthConnectStatus.value = healthConnectManager.checkAvailability()
         viewModelScope.launch {
-            _hasHealthPermissions.value = healthConnectManager.hasAllPermissions()
+            val steps = healthConnectManager.hasStepsPermission()
+            val sleep = healthConnectManager.hasSleepPermission()
+            _hasStepsPermission.value = steps
+            _hasSleepPermission.value = sleep
+            _hasHealthPermissions.value = steps && sleep
         }
     }
 

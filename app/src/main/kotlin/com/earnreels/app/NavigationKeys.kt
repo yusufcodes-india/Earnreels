@@ -13,3 +13,4 @@ import kotlinx.serialization.Serializable
 @Serializable data class CommitmentDisableNavKey(val proceedToUninstall: Boolean = false) : NavKey
 @Serializable data object GoalsNavKey : NavKey
 @Serializable data object GoalsAddNavKey : NavKey
+@Serializable data object HealthRationaleNavKey : NavKey

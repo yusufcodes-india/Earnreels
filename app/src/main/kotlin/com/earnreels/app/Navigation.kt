@@ -11,6 +11,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.ui.NavDisplay
@@ -31,8 +32,10 @@ import com.earnreels.app.features.goals.AddGoalScreen
 import com.earnreels.app.features.rewards.RewardsViewModel
 import com.earnreels.app.features.rewards.RewardsScreen
 import com.earnreels.app.features.settings.AboutScreen
+import com.earnreels.app.features.settings.HealthRationaleScreen
 import com.earnreels.app.features.settings.SettingsScreen
 import com.earnreels.app.features.settings.SettingsViewModel
+import com.earnreels.app.health.HealthConnectManager
 import com.earnreels.app.features.today.TodayScreen
 import com.earnreels.app.features.today.TodayViewModel
 import com.earnreels.app.ui.components.NavTab
@@ -42,9 +45,9 @@ import java.time.LocalDateTime
 import java.time.LocalTime
 
 @Composable
-fun MainNavigation() {
+fun MainNavigation(initialKey: NavKey = TodayNavKey) {
     val context = LocalContext.current
-    val backStack = rememberNavBackStack(TodayNavKey)
+    val backStack = rememberNavBackStack(initialKey)
 
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         TodayProvider.shared.refresh()
@@ -200,6 +203,22 @@ fun MainNavigation() {
                     proceedToUninstall = key.proceedToUninstall,
                     onDisableConfirmed = { settingsViewModel.disableCommitmentMode() },
                     onCancel = { backStack.removeLastOrNull() },
+                    modifier = Modifier.fillMaxSize().safeDrawingPadding()
+                )
+            }
+            entry<HealthRationaleNavKey> {
+                HealthRationaleScreen(
+                    onOpenSettings = {
+                        val intent = HealthConnectManager(context).openHealthConnectSettingsIntent()
+                        runCatching { context.startActivity(intent) }
+                    },
+                    onClose = {
+                        if (backStack.size > 1) {
+                            backStack.removeLastOrNull()
+                        } else {
+                            backStack.add(TodayNavKey)
+                        }
+                    },
                     modifier = Modifier.fillMaxSize().safeDrawingPadding()
                 )
             }
