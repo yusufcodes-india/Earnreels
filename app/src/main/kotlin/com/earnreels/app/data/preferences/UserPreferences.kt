@@ -13,6 +13,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.earnreels.app.core.time.TodayProvider
 import com.earnreels.app.domain.model.AppSettings
+import com.earnreels.app.domain.model.FocusMode
 import com.earnreels.app.domain.model.PendingBedtime
 import com.earnreels.app.domain.model.PendingChange
 import com.earnreels.app.features.commitment.PledgeValidator
@@ -93,6 +94,9 @@ class UserPreferences private constructor(
 
         // Custom study goal categories
         val CUSTOM_GOAL_CATEGORIES = stringPreferencesKey("custom_goal_categories")
+
+        // Focus mode preference
+        val LAST_FOCUS_MODE = stringPreferencesKey("last_focus_mode")
 
         // Pending goal-loosening guard keys
         val GOALS_INITIALIZED = booleanPreferencesKey("goals_initialized")
@@ -495,6 +499,15 @@ class UserPreferences private constructor(
 
     private fun encodeCategories(list: List<String>): String {
         return list.joinToString(separator = "\u001F") { it.replace('\u001F', ' ').trim() }
+    }
+
+    val lastFocusModeFlow: Flow<FocusMode> = dataStore.data.map { prefs ->
+        val raw = prefs[Keys.LAST_FOCUS_MODE]
+        raw?.let { runCatching { FocusMode.valueOf(it) }.getOrNull() } ?: FocusMode.TIMER
+    }
+
+    suspend fun setLastFocusMode(mode: FocusMode) {
+        dataStore.edit { it[Keys.LAST_FOCUS_MODE] = mode.name }
     }
 
     suspend fun clearAll() {

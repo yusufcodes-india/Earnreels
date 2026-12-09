@@ -1,5 +1,15 @@
 package com.earnreels.app.domain.model
 
+enum class FocusMode {
+    TIMER,
+    STOPWATCH
+}
+
+enum class SessionMode {
+    COUNTDOWN,
+    COUNT_UP
+}
+
 data class FocusSession(
     val id: Long = 0,
     val durationMinutes: Int,

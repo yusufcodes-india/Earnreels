@@ -9,10 +9,12 @@ import java.time.LocalDate
 
 class FocusRepository(private val focusSessionDao: FocusSessionDao) {
 
-    suspend fun startSession(durationMinutes: Int): Long {
-        val today = LocalDate.now().toString()
+    suspend fun startSession(
+        durationMinutes: Int,
+        date: String = LocalDate.now().toString()
+    ): Long {
         val entity = FocusSessionEntity(
-            date = today,
+            date = date,
             durationMinutes = durationMinutes,
             startedAt = System.currentTimeMillis(),
             isCompleted = false
@@ -20,9 +22,18 @@ class FocusRepository(private val focusSessionDao: FocusSessionDao) {
         return focusSessionDao.insertSession(entity)
     }
 
-    suspend fun completeSession(sessionId: Long, earnedMinutes: Int) {
+    suspend fun isSessionCompleted(sessionId: Long): Boolean {
+        return focusSessionDao.getSessionById(sessionId)?.isCompleted == true
+    }
+
+    suspend fun completeSession(
+        sessionId: Long,
+        earnedMinutes: Int,
+        actualDurationMinutes: Int? = null
+    ) {
         val existing = focusSessionDao.getSessionById(sessionId) ?: return
         val updated = existing.copy(
+            durationMinutes = actualDurationMinutes ?: existing.durationMinutes,
             completedAt = System.currentTimeMillis(),
             isCompleted = true,
             earnedReelsMinutes = earnedMinutes

@@ -89,7 +89,7 @@ fun MainNavigation(initialKey: NavKey = TodayNavKey) {
         val rewardsRepo = RewardsRepository(db.reelsAllowanceDao(), db.rewardTransactionDao(), prefs)
         val streakRepo = StreakRepository(db.streakDao(), rewardsRepo)
         val goalRepo = com.earnreels.app.data.repository.StudyGoalRepository(db.studyGoalDao())
-        FocusViewModel(focusRepo, streakRepo, goalRepo, TodayProvider.shared)
+        FocusViewModel(focusRepo, streakRepo, goalRepo, TodayProvider.shared, prefs)
     }
 
     NavDisplay(

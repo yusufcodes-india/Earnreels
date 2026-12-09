@@ -4,9 +4,13 @@ import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.earnreels.app.core.time.TodayProvider
+import com.earnreels.app.data.preferences.UserPreferences
 import com.earnreels.app.data.repository.FocusRepository
 import com.earnreels.app.data.repository.StreakRepository
 import com.earnreels.app.data.repository.StudyGoalRepository
+import com.earnreels.app.domain.model.FocusMode
+import com.earnreels.app.domain.model.FocusSession
+import com.earnreels.app.domain.model.SessionMode
 import com.earnreels.app.domain.model.StudyGoal
 import com.earnreels.app.domain.model.StudyGoalCategory
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -22,11 +26,27 @@ class FocusViewModel(
     private val focusRepository: FocusRepository,
     private val streakRepository: StreakRepository,
     private val studyGoalRepository: StudyGoalRepository? = null,
-    private val todayProvider: TodayProvider = TodayProvider.shared
+    private val todayProvider: TodayProvider = TodayProvider.shared,
+    private val preferences: UserPreferences? = null
 ) : ViewModel() {
 
     private val _selectedDuration = MutableStateFlow(25)
     val selectedDuration: StateFlow<Int> = _selectedDuration.asStateFlow()
+
+    private val _focusMode = MutableStateFlow(FocusMode.TIMER)
+    val focusMode: StateFlow<FocusMode> = _focusMode.asStateFlow()
+
+    init {
+        preferences?.let { prefs ->
+            viewModelScope.launch {
+                prefs.lastFocusModeFlow.collect { savedMode ->
+                    if (timerStatus.value == TimerStatus.IDLE || timerStatus.value == TimerStatus.COMPLETED) {
+                        _focusMode.value = savedMode
+                    }
+                }
+            }
+        }
+    }
 
     private val _linkedGoalId = MutableStateFlow<Long?>(null)
     val linkedGoalId: StateFlow<Long?> = _linkedGoalId.asStateFlow()
@@ -54,7 +74,10 @@ class FocusViewModel(
     val timerStatus: StateFlow<TimerStatus> = FocusTimerService.statusFlow
     val remainingSeconds: StateFlow<Int> = FocusTimerService.remainingSecondsFlow
     val totalSeconds: StateFlow<Int> = FocusTimerService.totalSecondsFlow
+    val elapsedSeconds: StateFlow<Int> = FocusTimerService.elapsedSecondsFlow
+    val activeMode: StateFlow<SessionMode> = FocusTimerService.activeModeFlow
     val activeGoalTitle: StateFlow<String?> = FocusTimerService.activeGoalTitleFlow
+    val lastCompletionSummary: StateFlow<FocusCompletionSummary?> = FocusTimerService.lastCompletionSummaryFlow
 
     private val _isAddGoalDialogOpen = MutableStateFlow(false)
     val isAddGoalDialogOpen: StateFlow<Boolean> = _isAddGoalDialogOpen.asStateFlow()
@@ -98,17 +121,31 @@ class FocusViewModel(
         _linkedGoalTitle.value = title
     }
 
+    fun selectMode(mode: FocusMode) {
+        if (timerStatus.value == TimerStatus.IDLE || timerStatus.value == TimerStatus.COMPLETED) {
+            _focusMode.value = mode
+            preferences?.let { prefs ->
+                viewModelScope.launch { prefs.setLastFocusMode(mode) }
+            }
+        }
+    }
+
     fun selectDuration(minutes: Int) {
         if (timerStatus.value == TimerStatus.IDLE || timerStatus.value == TimerStatus.COMPLETED) {
-            _selectedDuration.value = minutes.coerceIn(0, com.earnreels.app.domain.model.FocusSession.MAX_DURATION_MINUTES)
+            _selectedDuration.value = minutes.coerceIn(0, FocusSession.MAX_DURATION_MINUTES)
         }
     }
 
     fun startSession(context: Context) {
+        if (timerStatus.value == TimerStatus.RUNNING || timerStatus.value == TimerStatus.PAUSED) return
+        if (_focusMode.value == FocusMode.STOPWATCH) {
+            startStopwatchSession(context)
+            return
+        }
         val duration = _selectedDuration.value
-        if (!com.earnreels.app.domain.model.FocusSession.isValidDuration(duration)) return
+        if (!FocusSession.isValidDuration(duration)) return
         viewModelScope.launch {
-            val sessionId = focusRepository.startSession(duration)
+            val sessionId = focusRepository.startSession(duration, todayProvider.currentDateString())
             FocusTimerService.start(
                 context = context,
                 durationMinutes = duration,
@@ -117,6 +154,28 @@ class FocusViewModel(
                 linkedGoalTitle = _linkedGoalTitle.value
             )
         }
+    }
+
+    private fun startStopwatchSession(context: Context) {
+        viewModelScope.launch {
+            val startDate = todayProvider.currentDateString()
+            val sessionId = focusRepository.startSession(0, startDate)
+            FocusTimerService.startStopwatch(
+                context = context,
+                sessionId = sessionId,
+                startDate = startDate,
+                linkedGoalId = _linkedGoalId.value,
+                linkedGoalTitle = _linkedGoalTitle.value
+            )
+        }
+    }
+
+    fun stopAndFinishStopwatch(context: Context) {
+        FocusTimerService.stopAndFinish(context)
+    }
+
+    fun acknowledgeCompletion() {
+        FocusTimerService.acknowledgeCompletion()
     }
 
     fun pauseSession(context: Context) {
