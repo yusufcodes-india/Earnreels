@@ -39,6 +39,7 @@ import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -101,6 +102,11 @@ fun FocusScreen(
     val linkedGoalId by viewModel.linkedGoalId.collectAsStateWithLifecycle()
     val studyGoals by viewModel.studyGoals.collectAsStateWithLifecycle()
     val completionSummary by viewModel.lastCompletionSummary.collectAsStateWithLifecycle()
+    val interruptedMessage by viewModel.interruptedMessage.collectAsStateWithLifecycle()
+
+    LaunchedEffect(Unit) {
+        viewModel.restoreRunningSessionIfNeeded(context)
+    }
 
     val linkedGoalRemainingMinutes = remember(studyGoals, linkedGoalId) {
         studyGoals.firstOrNull { it.id == linkedGoalId }?.remainingMinutes
@@ -118,6 +124,8 @@ fun FocusScreen(
         goalTitle = activeGoalTitle ?: linkedGoalTitle,
         linkedGoalRemainingMinutes = linkedGoalRemainingMinutes,
         completionSummary = completionSummary,
+        interruptedMessage = interruptedMessage,
+        onDismissInterrupted = { viewModel.dismissInterruptedMessage() },
         onSelectMode = { viewModel.selectMode(it) },
         onSelectDuration = { viewModel.selectDuration(it) },
         onStart = { viewModel.startSession(context) },
@@ -152,6 +160,8 @@ fun FocusTimerContent(
     goalTitle: String? = null,
     linkedGoalRemainingMinutes: Int? = null,
     completionSummary: FocusCompletionSummary? = null,
+    interruptedMessage: String? = null,
+    onDismissInterrupted: () -> Unit = {},
     onSelectMode: (FocusMode) -> Unit = {},
     onStopAndFinish: () -> Unit = {},
     onAcknowledgeCompletion: () -> Unit = {}
@@ -286,6 +296,33 @@ fun FocusTimerContent(
                     style = MaterialTheme.typography.labelSmall,
                     color = ProgressAccent
                 )
+            }
+        }
+
+        // Reboot interruption banner
+        if (!interruptedMessage.isNullOrBlank()) {
+            Card(
+                shape = CardShape,
+                colors = CardDefaults.cardColors(containerColor = CardSurface),
+                border = BorderStroke(1.dp, BorderSubtle),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(
+                    modifier = Modifier.padding(Spacing.cardPadding),
+                    verticalArrangement = Arrangement.spacedBy(Spacing.xs)
+                ) {
+                    Text(
+                        text = interruptedMessage,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = BlockedRed
+                    )
+                    TextButton(
+                        onClick = onDismissInterrupted,
+                        modifier = Modifier.defaultMinSize(minHeight = 48.dp)
+                    ) {
+                        Text("Dismiss", color = LimeAccent)
+                    }
+                }
             }
         }
 

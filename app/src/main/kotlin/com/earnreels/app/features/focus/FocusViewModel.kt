@@ -1,6 +1,7 @@
 package com.earnreels.app.features.focus
 
 import android.content.Context
+import android.os.SystemClock
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.earnreels.app.core.time.TodayProvider
@@ -18,6 +19,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -81,6 +83,58 @@ class FocusViewModel(
 
     private val _isAddGoalDialogOpen = MutableStateFlow(false)
     val isAddGoalDialogOpen: StateFlow<Boolean> = _isAddGoalDialogOpen.asStateFlow()
+
+    private val _interruptedMessage = MutableStateFlow<String?>(null)
+    val interruptedMessage: StateFlow<String?> = _interruptedMessage.asStateFlow()
+
+    fun dismissInterruptedMessage() {
+        _interruptedMessage.value = null
+    }
+
+    fun restoreRunningSessionIfNeeded(context: Context) {
+        val prefs = preferences ?: return
+        if (timerStatus.value != TimerStatus.IDLE) return
+        viewModelScope.launch {
+            val saved = prefs.activeFocusSessionFlow.first()
+            when (val decision = FocusSessionRestorer.decide(saved, SystemClock.elapsedRealtime())) {
+                FocusRestoreDecision.None -> Unit
+                is FocusRestoreDecision.InterruptedByReboot -> {
+                    prefs.clearActiveFocusSession()
+                    _interruptedMessage.value =
+                        "Your device rebooted during your focus session, so no minutes were earned."
+                }
+                is FocusRestoreDecision.ResumeStopwatch -> {
+                    _focusMode.value = FocusMode.STOPWATCH
+                    FocusTimerService.startStopwatch(
+                        context = context,
+                        sessionId = decision.session.sessionId,
+                        startDate = decision.session.startDate,
+                        startElapsedRealtime = decision.session.startElapsedRealtime,
+                        startWallClockMillis = decision.session.startWallClockMillis,
+                        linkedGoalId = decision.session.linkedGoalId,
+                        linkedGoalTitle = decision.session.linkedGoalTitle
+                    )
+                }
+                is FocusRestoreDecision.AutoCompleteStopwatch -> {
+                    prefs.clearActiveFocusSession()
+                }
+                is FocusRestoreDecision.ResumeCountdown -> {
+                    _focusMode.value = FocusMode.TIMER
+                    val remainingMins = (decision.remainingSeconds / 60).coerceAtLeast(1)
+                    FocusTimerService.start(
+                        context = context,
+                        durationMinutes = remainingMins,
+                        sessionId = decision.session.sessionId,
+                        linkedGoalId = decision.session.linkedGoalId,
+                        linkedGoalTitle = decision.session.linkedGoalTitle
+                    )
+                }
+                is FocusRestoreDecision.AutoCompleteCountdown -> {
+                    prefs.clearActiveFocusSession()
+                }
+            }
+        }
+    }
 
     fun openAddGoalDialog() {
         _isAddGoalDialogOpen.value = true

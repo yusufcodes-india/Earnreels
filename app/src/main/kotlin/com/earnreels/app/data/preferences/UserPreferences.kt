@@ -16,7 +16,9 @@ import com.earnreels.app.domain.model.AppSettings
 import com.earnreels.app.domain.model.FocusMode
 import com.earnreels.app.domain.model.PendingBedtime
 import com.earnreels.app.domain.model.PendingChange
+import com.earnreels.app.domain.model.SessionMode
 import com.earnreels.app.features.commitment.PledgeValidator
+import com.earnreels.app.features.focus.ActiveFocusSessionState
 import com.earnreels.app.features.goals.GoalCategoryValidator
 import com.earnreels.app.features.settings.GoalLooseningGuard
 import kotlinx.coroutines.flow.Flow
@@ -97,6 +99,16 @@ class UserPreferences private constructor(
 
         // Focus mode preference
         val LAST_FOCUS_MODE = stringPreferencesKey("last_focus_mode")
+
+        // Active focus session persistence (survives process death, detects reboot)
+        val ACTIVE_SESSION_ID = longPreferencesKey("active_focus_session_id")
+        val ACTIVE_SESSION_MODE = stringPreferencesKey("active_focus_session_mode")
+        val ACTIVE_SESSION_START_DATE = stringPreferencesKey("active_focus_start_date")
+        val ACTIVE_SESSION_START_ELAPSED = longPreferencesKey("active_focus_start_elapsed")
+        val ACTIVE_SESSION_START_WALL = longPreferencesKey("active_focus_start_wall")
+        val ACTIVE_SESSION_DURATION_MIN = intPreferencesKey("active_focus_duration_min")
+        val ACTIVE_SESSION_GOAL_ID = longPreferencesKey("active_focus_goal_id")
+        val ACTIVE_SESSION_GOAL_TITLE = stringPreferencesKey("active_focus_goal_title")
 
         // Pending goal-loosening guard keys
         val GOALS_INITIALIZED = booleanPreferencesKey("goals_initialized")
@@ -508,6 +520,62 @@ class UserPreferences private constructor(
 
     suspend fun setLastFocusMode(mode: FocusMode) {
         dataStore.edit { it[Keys.LAST_FOCUS_MODE] = mode.name }
+    }
+
+    val activeFocusSessionFlow: Flow<ActiveFocusSessionState?> = dataStore.data.map { prefs ->
+        val sessionId = prefs[Keys.ACTIVE_SESSION_ID] ?: return@map null
+        val modeName = prefs[Keys.ACTIVE_SESSION_MODE] ?: return@map null
+        val mode = runCatching { SessionMode.valueOf(modeName) }.getOrNull() ?: return@map null
+        val startDate = prefs[Keys.ACTIVE_SESSION_START_DATE] ?: return@map null
+        val startElapsed = prefs[Keys.ACTIVE_SESSION_START_ELAPSED] ?: return@map null
+        val startWall = prefs[Keys.ACTIVE_SESSION_START_WALL] ?: return@map null
+        val durationMin = prefs[Keys.ACTIVE_SESSION_DURATION_MIN] ?: 0
+        val goalId = prefs[Keys.ACTIVE_SESSION_GOAL_ID]?.takeIf { it > 0L }
+        val goalTitle = prefs[Keys.ACTIVE_SESSION_GOAL_TITLE]
+        ActiveFocusSessionState(
+            sessionId = sessionId,
+            mode = mode,
+            startDate = startDate,
+            startElapsedRealtime = startElapsed,
+            startWallClockMillis = startWall,
+            durationMinutes = durationMin,
+            linkedGoalId = goalId,
+            linkedGoalTitle = goalTitle
+        )
+    }
+
+    suspend fun saveActiveFocusSession(state: ActiveFocusSessionState) {
+        dataStore.edit { prefs ->
+            prefs[Keys.ACTIVE_SESSION_ID] = state.sessionId
+            prefs[Keys.ACTIVE_SESSION_MODE] = state.mode.name
+            prefs[Keys.ACTIVE_SESSION_START_DATE] = state.startDate
+            prefs[Keys.ACTIVE_SESSION_START_ELAPSED] = state.startElapsedRealtime
+            prefs[Keys.ACTIVE_SESSION_START_WALL] = state.startWallClockMillis
+            prefs[Keys.ACTIVE_SESSION_DURATION_MIN] = state.durationMinutes
+            if (state.linkedGoalId != null && state.linkedGoalId > 0L) {
+                prefs[Keys.ACTIVE_SESSION_GOAL_ID] = state.linkedGoalId
+            } else {
+                prefs.remove(Keys.ACTIVE_SESSION_GOAL_ID)
+            }
+            if (!state.linkedGoalTitle.isNullOrBlank()) {
+                prefs[Keys.ACTIVE_SESSION_GOAL_TITLE] = state.linkedGoalTitle
+            } else {
+                prefs.remove(Keys.ACTIVE_SESSION_GOAL_TITLE)
+            }
+        }
+    }
+
+    suspend fun clearActiveFocusSession() {
+        dataStore.edit { prefs ->
+            prefs.remove(Keys.ACTIVE_SESSION_ID)
+            prefs.remove(Keys.ACTIVE_SESSION_MODE)
+            prefs.remove(Keys.ACTIVE_SESSION_START_DATE)
+            prefs.remove(Keys.ACTIVE_SESSION_START_ELAPSED)
+            prefs.remove(Keys.ACTIVE_SESSION_START_WALL)
+            prefs.remove(Keys.ACTIVE_SESSION_DURATION_MIN)
+            prefs.remove(Keys.ACTIVE_SESSION_GOAL_ID)
+            prefs.remove(Keys.ACTIVE_SESSION_GOAL_TITLE)
+        }
     }
 
     suspend fun clearAll() {

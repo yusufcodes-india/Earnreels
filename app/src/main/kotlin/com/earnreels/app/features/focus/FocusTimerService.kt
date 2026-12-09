@@ -113,6 +113,20 @@ class FocusTimerService : Service() {
             this, controller.remainingSeconds, controller.totalSeconds, isPaused = false
         )
         startForeground(FocusNotificationHelper.NOTIFICATION_ID, notification)
+        serviceScope.launch(Dispatchers.IO) {
+            UserPreferences(applicationContext).saveActiveFocusSession(
+                ActiveFocusSessionState(
+                    sessionId = sessionId,
+                    mode = SessionMode.COUNTDOWN,
+                    startDate = startDate ?: java.time.LocalDate.now().toString(),
+                    startElapsedRealtime = controller.startElapsedRealtime,
+                    startWallClockMillis = System.currentTimeMillis(),
+                    durationMinutes = durationMinutes,
+                    linkedGoalId = linkedGoalId.takeIf { it > 0L },
+                    linkedGoalTitle = linkedGoalTitle
+                )
+            )
+        }
         runCountdownLoop()
     }
 
@@ -124,17 +138,33 @@ class FocusTimerService : Service() {
         _elapsedSecondsFlow.value = controller.elapsedSeconds
         _activeGoalTitleFlow.value = linkedGoalTitle
 
-        val notification = FocusNotificationHelper.buildNotification(
-            this, 0, FocusTimerController.MAX_STOPWATCH_SECONDS, isPaused = false
+        val notification = FocusNotificationHelper.buildStopwatchNotification(
+            this,
+            controller.startWallClockMillis
         )
         startForeground(FocusNotificationHelper.NOTIFICATION_ID, notification)
+
+        serviceScope.launch(Dispatchers.IO) {
+            UserPreferences(applicationContext).saveActiveFocusSession(
+                ActiveFocusSessionState(
+                    sessionId = sessionId,
+                    mode = SessionMode.COUNT_UP,
+                    startDate = startDate ?: java.time.LocalDate.now().toString(),
+                    startElapsedRealtime = controller.startElapsedRealtime,
+                    startWallClockMillis = controller.startWallClockMillis,
+                    durationMinutes = 0,
+                    linkedGoalId = linkedGoalId.takeIf { it > 0L },
+                    linkedGoalTitle = linkedGoalTitle
+                )
+            )
+        }
 
         timerJob = serviceScope.launch {
             while (controller.status == TimerStatus.RUNNING) {
                 val elapsed = controller.tick()
                 _elapsedSecondsFlow.value = elapsed
                 if (controller.hasReachedStopwatchCap()) {
-                    stopAndFinishStopwatch()
+                    stopAndFinishStopwatch(autoFinished = true)
                     break
                 }
                 delay(1000L)
@@ -142,14 +172,14 @@ class FocusTimerService : Service() {
         }
     }
 
-    private fun stopAndFinishStopwatch() {
+    private fun stopAndFinishStopwatch(autoFinished: Boolean = false) {
         if (controller.mode != SessionMode.COUNT_UP || controller.status != TimerStatus.RUNNING) return
         timerJob?.cancel()
         val finalElapsedSeconds = controller.tick()
         val elapsedMinutes = (finalElapsedSeconds / 60).coerceIn(0, com.earnreels.app.domain.model.FocusSession.MAX_DURATION_MINUTES)
         serviceScope.launch {
             controller.finishAndStop(
-                persistCompletion = { completeStopwatchSafely(elapsedMinutes) },
+                persistCompletion = { completeStopwatchSafely(elapsedMinutes, autoFinished) },
                 onStopService = {
                     _statusFlow.value = controller.status
                     stopForeground(STOP_FOREGROUND_REMOVE)
@@ -217,7 +247,11 @@ class FocusTimerService : Service() {
         controller.cancel()
         _statusFlow.value = controller.status
         _remainingSecondsFlow.value = controller.remainingSeconds
+        _elapsedSecondsFlow.value = 0
         _activeGoalTitleFlow.value = null
+        serviceScope.launch(Dispatchers.IO) {
+            UserPreferences(applicationContext).clearActiveFocusSession()
+        }
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()
     }
@@ -232,7 +266,9 @@ class FocusTimerService : Service() {
             val goalRepo = StudyGoalRepository(db.studyGoalDao())
             val completeUseCase = CompleteFocusSessionUseCase(focusRepo, rewardsRepo, streakRepo, goalRepo)
 
-            completeUseCase(sessionId, durationMinutes, if (linkedGoalId > 0) linkedGoalId else null)
+            val result = completeUseCase(sessionId, durationMinutes, if (linkedGoalId > 0) linkedGoalId else null)
+            prefs.clearActiveFocusSession()
+            result
         }
         _lastCompletionSummaryFlow.value = FocusCompletionSummary(
             mode = SessionMode.COUNTDOWN,
@@ -242,7 +278,7 @@ class FocusTimerService : Service() {
         _activeGoalTitleFlow.value = null
     }
 
-    private suspend fun completeStopwatchSafely(elapsedMinutes: Int) {
+    private suspend fun completeStopwatchSafely(elapsedMinutes: Int, autoFinished: Boolean = false) {
         val awarded = withContext(Dispatchers.IO) {
             val db = EarnReelsDatabase.getInstance(applicationContext)
             val prefs = UserPreferences(applicationContext)
@@ -250,10 +286,9 @@ class FocusTimerService : Service() {
             val rewardsRepo = RewardsRepository(db.reelsAllowanceDao(), db.rewardTransactionDao(), prefs)
             val streakRepo = StreakRepository(db.streakDao(), rewardsRepo)
             val goalRepo = StudyGoalRepository(db.studyGoalDao())
-            val completeUseCase = CompleteFocusSessionUseCase(focusRepo, rewardsRepo, streakRepo, goalRepo)
 
             val amount = com.earnreels.app.domain.usecase.CalculateRewardUseCase().forFocusSession(elapsedMinutes)
-            val rewarded = if (amount > 0) {
+            val rewarded = if (amount > 0 && !focusRepo.isSessionCompleted(sessionId)) {
                 rewardsRepo.awardReward(
                     date = startDate ?: java.time.LocalDate.now().toString(),
                     habitType = com.earnreels.app.domain.model.HabitRewardType.fromFocusDuration(elapsedMinutes),
@@ -269,7 +304,15 @@ class FocusTimerService : Service() {
             if (linkedGoalId > 0 && elapsedMinutes > 0) {
                 goalRepo.logProgress(linkedGoalId, elapsedMinutes)
             }
+            prefs.clearActiveFocusSession()
             rewarded
+        }
+        if (autoFinished) {
+            val notificationManager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            notificationManager.notify(
+                FocusNotificationHelper.COMPLETION_NOTIFICATION_ID,
+                FocusNotificationHelper.buildStopwatchAutoFinishNotification(this, elapsedMinutes, awarded)
+            )
         }
         _lastCompletionSummaryFlow.value = FocusCompletionSummary(
             mode = SessionMode.COUNT_UP,
