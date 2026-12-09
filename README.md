@@ -43,17 +43,18 @@ EarnReels is built on a minimal, calm, premium dark **"Calm Graphite"** design l
 - One **"Today's reward"** card indicating the next achievable action.
 - Bottom navigation: **Today**, **Rewards**, and **History**.
 
-### Focus Timer & Custom Study Goals
-- Flexible focus timer with **Hours (0–6)** and **Minutes (0–59)** sliders (1–419 minutes), +/- 1-minute stepper buttons, and quick preset chips (**15, 25, 45, or 60 minutes**; default: 25 minutes).
-- Grounded in `SystemClock.elapsedRealtime()` within an Android Foreground Service to prevent background countdown drift when the device is locked or in Doze mode.
-- Tracks daily completed focus minutes and daily focus streaks.
-- Canceled sessions earn 0 minutes to prevent reward farming.
+### Focus Timer, Stopwatch & Custom Goals
+- **Timer & Stopwatch Mode Switch**: Segmented control at the top of the Focus screen (`Timer` | `Stopwatch`), remembering your last-used mode in DataStore. Only one session can run at a time.
+  - **Timer**: **Hours (0–6)** and **Minutes (0–59)** sliders (`1–419` minutes), +/- 1-minute stepper buttons, and quick preset chips (**15, 25, 45, or 60 minutes**; default: 25 minutes).
+  - **Stopwatch**: Counts up (`00:00:00`) with a live `"Earns +N min so far"` preview, chronometer-style notification with **Stop & finish** and **Discard** actions, and automatic completion at **6h 59m (419 min)**. Stopping under 10 minutes asks whether to finish with `0` reward or discard; discarding always requires confirmation and awards `0` minutes.
+- Grounded in `SystemClock.elapsedRealtime()` within an Android Foreground Service and persisted in DataStore so sessions survive process death without drift; if the device reboots mid-session, the session is marked interrupted with `0` reward. Sessions crossing midnight are attributed to the date they started.
+- Tracks daily completed focus minutes (including finished stopwatch sessions) and daily focus streaks (only rewarded sessions count toward the focus streak).
+- Canceled/discarded sessions earn 0 minutes to prevent reward farming.
 - Rewards follow a piecewise-linear scale: `0m` under 10 min, `+2m` (10m), `+3m` (15m), `+5m` (25m), `+8m` (45m), `+10m` (60m), and `+1m` per 6 minutes above 60m, capped at **+20m per session** (and subject to your daily cap).
-- **Custom Study & Lecture Goals**:
-  - Add daily goals with custom titles and categories: **Study**, **Lecture**, **Lesson**, **Assignment**, **Revision**, **Reading**, **Project**, **Practice**, or **Custom…** (up to 10 saved custom categories persisted on-device in DataStore).
+- **Custom Study & Health Goals**:
+  - Add daily goals with custom titles and three category options: **Study**, **Health** (with quick suggestion chips: `Meditate`, `Stretch`, `Walk`, `Workout`), or **Custom…** (1–24 chars, up to 10 saved custom categories persisted in DataStore as suggestion chips). Legacy category values (`LECTURE`, `LESSON`, `ASSIGNMENT`, `REVISION`, `READING`, `PROJECT`, `PRACTICE`) are mapped to **Study** on read without rewriting existing rows.
   - Set target durations using the shared hours/minutes sliders or presets (**25m, 45m, 60m, 90m, 120m**).
-  - Launch a focused session directly attached to any goal via the `Focus on this` action.
-  - Live progress tracking toward your study time with auto-updating progress indicators.
+  - Launch a focused Timer or Stopwatch session directly attached to any goal via `Focus on this`; elapsed minutes are added to goal progress only when finished (not when discarded).
 
 ### Daily Steps (Health Connect)
 - Reads daily steps using Health Connect aggregate queries to avoid duplicate counting across multiple fitness trackers.
@@ -70,7 +71,7 @@ EarnReels is built on a minimal, calm, premium dark **"Calm Graphite"** design l
 - Queries Health Connect from **18:00 the previous local day to 18:00 today**, merges fragmented segments separated by gaps of 60 minutes or less, excludes `AWAKE` stages when stage data is present, and selects the longest sleep block (ties broken by earliest start time) attributed to the wake-up date.
 - Uses each record's `startZoneOffset` / `endZoneOffset` (falling back to system timezone) and circular 24-hour clock arithmetic for bedtime adherence against your configurable tolerance window (10–90 minutes, default 30m).
 - Awards `+5m` for falling asleep on time and `+5m` for meeting minimum duration (5h–12h, default 7h), once per wake-up date.
-- Displays a **Sleep data status** card on Today and Settings with one clear action per state (`Grant permission`, `Install or update Health Connect`, `Open Health Connect settings`, or last synced time).
+- Displays a compact status line directly inside the **Sleep** card (and when needed on **Steps** and in **Settings**) with at most one primary action (`Allow access`, `Install`, `Update`, or `Log manually`) and a 3-dot overflow menu for secondary options (`Open Health Connect settings`, `Log manually`). Once sleep is synced or rewarded for the day, it collapses to the one-line status and hides `Log manually`.
 - Includes a **Manual sleep entry** fallback (bedtime and wake-time pickers for last night), available once per wake-up date when Health Connect has not already logged sleep, labeled `Manual` in reward history.
 
 ### Goals & Limits (`Settings → Goals & Limits`)
