@@ -20,25 +20,50 @@ class CompleteFocusSessionUseCase(
     suspend operator fun invoke(
         sessionId: Long,
         durationMinutes: Int,
-        linkedGoalId: Long? = null
+        linkedGoalId: Long? = null,
+        isStopwatch: Boolean = false,
+        sessionDate: String? = null
     ): Int {
-        val today = LocalDate.now(clock).toString()
-        val rewardAmount = calculateRewardUseCase.forFocusSession(durationMinutes)
+        if (focusRepository.isSessionCompleted(sessionId)) {
+            return 0
+        }
 
-        val awardedMinutes = rewardsRepository.awardReward(
-            date = today,
-            habitType = HabitRewardType.fromFocusDuration(durationMinutes),
-            rewardMinutes = rewardAmount,
-            description = "Completed $durationMinutes-min focus session",
-            allowMultipleSameDay = true // Focus sessions can be completed multiple times up to daily cap
+        val targetDate = sessionDate ?: LocalDate.now(clock).toString()
+        val safeMinutes = durationMinutes.coerceAtLeast(0)
+        val rewardAmount = calculateRewardUseCase.forFocusSession(safeMinutes)
+
+        val awardedMinutes = if (rewardAmount > 0) {
+            rewardsRepository.awardReward(
+                date = targetDate,
+                habitType = if (isStopwatch) {
+                    HabitRewardType.FOCUS_STOPWATCH
+                } else {
+                    HabitRewardType.fromFocusDuration(safeMinutes)
+                },
+                rewardMinutes = rewardAmount,
+                description = if (isStopwatch) {
+                    "Stopwatch • $safeMinutes min"
+                } else {
+                    "Timer • $safeMinutes min"
+                },
+                allowMultipleSameDay = true
+            )
+        } else {
+            0
+        }
+
+        focusRepository.completeSession(
+            sessionId = sessionId,
+            earnedMinutes = awardedMinutes,
+            actualDurationMinutes = safeMinutes
         )
 
-        focusRepository.completeSession(sessionId, awardedMinutes)
-        streakRepository.recordHabitCompletion(StreakRepository.FOCUS, today)
+        if (awardedMinutes > 0) {
+            streakRepository.recordHabitCompletion(StreakRepository.FOCUS, targetDate)
+        }
 
-        // If session was linked to a specific study/lesson goal, update goal progress!
-        if (linkedGoalId != null && linkedGoalId > 0) {
-            studyGoalRepository?.logProgress(linkedGoalId, durationMinutes)
+        if (linkedGoalId != null && linkedGoalId > 0 && safeMinutes > 0) {
+            studyGoalRepository?.logProgress(linkedGoalId, safeMinutes)
         }
 
         return awardedMinutes

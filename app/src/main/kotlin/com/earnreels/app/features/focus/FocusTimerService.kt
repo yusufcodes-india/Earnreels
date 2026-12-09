@@ -286,24 +286,15 @@ class FocusTimerService : Service() {
             val rewardsRepo = RewardsRepository(db.reelsAllowanceDao(), db.rewardTransactionDao(), prefs)
             val streakRepo = StreakRepository(db.streakDao(), rewardsRepo)
             val goalRepo = StudyGoalRepository(db.studyGoalDao())
+            val completeUseCase = CompleteFocusSessionUseCase(focusRepo, rewardsRepo, streakRepo, goalRepo)
 
-            val amount = com.earnreels.app.domain.usecase.CalculateRewardUseCase().forFocusSession(elapsedMinutes)
-            val rewarded = if (amount > 0 && !focusRepo.isSessionCompleted(sessionId)) {
-                rewardsRepo.awardReward(
-                    date = startDate ?: java.time.LocalDate.now().toString(),
-                    habitType = com.earnreels.app.domain.model.HabitRewardType.fromFocusDuration(elapsedMinutes),
-                    rewardMinutes = amount,
-                    description = "Stopwatch focus (${elapsedMinutes}m)",
-                    allowMultipleSameDay = true
-                )
-            } else 0
-            focusRepo.completeSession(sessionId, rewarded, actualDurationMinutes = elapsedMinutes)
-            if (rewarded > 0) {
-                streakRepo.recordHabitCompletion(StreakRepository.FOCUS, startDate ?: java.time.LocalDate.now().toString())
-            }
-            if (linkedGoalId > 0 && elapsedMinutes > 0) {
-                goalRepo.logProgress(linkedGoalId, elapsedMinutes)
-            }
+            val rewarded = completeUseCase(
+                sessionId = sessionId,
+                durationMinutes = elapsedMinutes,
+                linkedGoalId = linkedGoalId.takeIf { it > 0 },
+                isStopwatch = true,
+                sessionDate = startDate
+            )
             prefs.clearActiveFocusSession()
             rewarded
         }

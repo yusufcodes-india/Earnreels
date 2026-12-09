@@ -15,6 +15,7 @@ enum class HabitRewardType(val defaultMinutes: Int, val description: String) {
     FOCUS_45(8, "45-minute focus session"),
     FOCUS_60(10, "60-minute focus session"),
     FOCUS_CUSTOM(0, "Custom focus session"),
+    FOCUS_STOPWATCH(0, "Stopwatch focus session"),
     STEPS_GOAL(10, "Daily step goal reached"),
     WORKOUT(15, "Workout completed"),
     SLEEP_BEDTIME(5, "Bedtime routine followed"),
