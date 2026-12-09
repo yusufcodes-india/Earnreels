@@ -75,7 +75,7 @@ class CompleteFocusSessionUseCaseTest {
 
     @Test
     fun completingSessionWithLinkedGoal_logsProgressToStudyGoal(): Unit = runBlocking {
-        val goalId = goalRepo.addGoal("Chemistry Lecture 3", 50, StudyGoalCategory.LECTURE)
+        val goalId = goalRepo.addGoal("Chemistry Lecture 3", 50, StudyGoalCategory.STUDY)
         val sessionId = focusRepo.startSession(25)
 
         val awarded = useCase(sessionId, 25, linkedGoalId = goalId)

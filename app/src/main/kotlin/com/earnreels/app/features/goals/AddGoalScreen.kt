@@ -3,6 +3,8 @@ package com.earnreels.app.features.goals
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
@@ -10,20 +12,23 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.InputChip
+import androidx.compose.material3.InputChipDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -50,9 +55,10 @@ import com.earnreels.app.ui.theme.GraphiteBackground
 import com.earnreels.app.ui.theme.LimeAccent
 import com.earnreels.app.ui.theme.PrimaryText
 import com.earnreels.app.ui.theme.SecondaryText
+import com.earnreels.app.ui.theme.SleepAccent
 import com.earnreels.app.ui.theme.Spacing
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun AddGoalScreen(
     viewModel: AddGoalViewModel,
@@ -128,6 +134,34 @@ fun AddGoalScreen(
                 modifier = Modifier.fillMaxWidth()
             )
 
+            if (!isCustomSelected && selectedCategoryLabel == StudyGoalCategory.HEALTH.displayName) {
+                Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+                    Text(
+                        text = "Quick suggestions",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = SecondaryText
+                    )
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+                        verticalArrangement = Arrangement.spacedBy(Spacing.xs)
+                    ) {
+                        AddGoalViewModel.HEALTH_EXAMPLE_TITLES.forEach { example ->
+                            FilterChip(
+                                selected = title.equals(example, ignoreCase = true),
+                                onClick = { viewModel.updateTitle(example) },
+                                label = { Text(example) },
+                                modifier = Modifier.defaultMinSize(minHeight = 48.dp),
+                                colors = FilterChipDefaults.filterChipColors(
+                                    selectedContainerColor = SleepAccent.copy(alpha = 0.2f),
+                                    selectedLabelColor = PrimaryText,
+                                    labelColor = SecondaryText
+                                )
+                            )
+                        }
+                    }
+                }
+            }
+
             ExposedDropdownMenuBox(
                 expanded = expanded,
                 onExpandedChange = { expanded = !expanded }
@@ -154,46 +188,13 @@ fun AddGoalScreen(
                 ) {
                     StudyGoalCategory.DEFAULT_OPTIONS.forEach { cat ->
                         DropdownMenuItem(
-                            text = { Text("${cat.iconEmoji} ${cat.displayName}") },
+                            text = { Text(cat.displayName) },
                             onClick = {
                                 viewModel.selectCategory(cat.displayName)
                                 expanded = false
                             }
                         )
                     }
-
-                    if (customCategories.isNotEmpty()) {
-                        HorizontalDivider(color = BorderSubtle)
-                        customCategories.forEach { customLabel ->
-                            DropdownMenuItem(
-                                text = {
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.SpaceBetween,
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        Text(customLabel, modifier = Modifier.weight(1f))
-                                        IconButton(
-                                            onClick = { viewModel.deleteCustomCategory(customLabel) },
-                                            modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
-                                        ) {
-                                            Icon(
-                                                imageVector = Icons.Default.Delete,
-                                                contentDescription = "Delete category $customLabel",
-                                                tint = SecondaryText
-                                            )
-                                        }
-                                    }
-                                },
-                                onClick = {
-                                    viewModel.selectCategory(customLabel)
-                                    expanded = false
-                                }
-                            )
-                        }
-                    }
-
-                    HorizontalDivider(color = BorderSubtle)
                     DropdownMenuItem(
                         text = { Text(AddGoalViewModel.CUSTOM_OPTION_LABEL, color = LimeAccent) },
                         onClick = {
@@ -222,6 +223,41 @@ fun AddGoalScreen(
                     ),
                     modifier = Modifier.fillMaxWidth()
                 )
+
+                if (customCategories.isNotEmpty()) {
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+                        verticalArrangement = Arrangement.spacedBy(Spacing.xs)
+                    ) {
+                        customCategories.forEach { savedLabel ->
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                InputChip(
+                                    selected = customCategoryInput.equals(savedLabel, ignoreCase = true),
+                                    onClick = { viewModel.selectSavedCustomSuggestion(savedLabel) },
+                                    label = { Text(savedLabel) },
+                                    trailingIcon = {
+                                        IconButton(
+                                            onClick = { viewModel.deleteCustomCategory(savedLabel) },
+                                            modifier = Modifier.size(32.dp)
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Default.Close,
+                                                contentDescription = "Delete category $savedLabel",
+                                                modifier = Modifier.size(16.dp)
+                                            )
+                                        }
+                                    },
+                                    modifier = Modifier.defaultMinSize(minHeight = 48.dp),
+                                    colors = InputChipDefaults.inputChipColors(
+                                        selectedContainerColor = LimeAccent.copy(alpha = 0.2f),
+                                        selectedLabelColor = PrimaryText,
+                                        labelColor = SecondaryText
+                                    )
+                                )
+                            }
+                        }
+                    }
+                }
             }
 
             Text(

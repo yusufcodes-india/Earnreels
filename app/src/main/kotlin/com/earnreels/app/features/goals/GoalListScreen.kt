@@ -11,6 +11,8 @@ import androidx.compose.material.icons.filled.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.earnreels.app.domain.model.StudyGoalCategory
+import com.earnreels.app.ui.theme.SleepAccent
 import com.earnreels.app.ui.theme.Spacing
 import com.earnreels.app.ui.theme.TextSecondary
 
@@ -68,11 +70,21 @@ private fun GoalRow(goal: com.earnreels.app.domain.model.StudyGoal, onDelete: ()
     ) {
         Column(Modifier.weight(1f)) {
             Text(goal.title, style = MaterialTheme.typography.bodyLarge)
-            Text(
-                "${goal.completedMinutes}/${goal.targetMinutes} min • ${goal.categoryLabel}",
-                style = MaterialTheme.typography.bodySmall,
-                color = TextSecondary
-            )
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = goal.categoryLabel,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = if (goal.category == StudyGoalCategory.HEALTH) SleepAccent else TextSecondary
+                )
+                Text(
+                    text = "${goal.completedMinutes}/${goal.targetMinutes} min",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = TextSecondary
+                )
+            }
         }
         IconButton(onClick = onDelete) {
             Icon(Icons.Default.Delete, contentDescription = "Delete")

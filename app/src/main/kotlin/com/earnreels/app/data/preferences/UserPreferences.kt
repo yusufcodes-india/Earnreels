@@ -22,7 +22,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
-import org.json.JSONArray
 import java.time.LocalDate
 
 data class CommitmentState(
@@ -489,21 +488,13 @@ class UserPreferences private constructor(
 
     private fun decodeCategories(raw: String?): List<String> {
         if (raw.isNullOrBlank()) return emptyList()
-        return runCatching {
-            val array = JSONArray(raw)
-            buildList {
-                for (i in 0 until array.length()) {
-                    val value = array.optString(i).trim()
-                    if (value.isNotEmpty()) add(value)
-                }
-            }
-        }.getOrDefault(emptyList())
+        return raw.split('\u001F')
+            .map { it.trim() }
+            .filter { it.isNotEmpty() }
     }
 
     private fun encodeCategories(list: List<String>): String {
-        val array = JSONArray()
-        list.forEach { array.put(it) }
-        return array.toString()
+        return list.joinToString(separator = "\u001F") { it.replace('\u001F', ' ').trim() }
     }
 
     suspend fun clearAll() {

@@ -78,18 +78,20 @@ class AddGoalViewModel(
     fun updateCustomCategoryInput(value: String) {
         _customCategoryInput.value = value
         if (_customCategoryError.value != null) {
-            _customCategoryError.value = GoalCategoryValidator.validateCustomCategory(
-                value,
-                customCategories.value
-            )
+            _customCategoryError.value = GoalCategoryValidator.validateCustomCategoryInput(value)
         }
+    }
+
+    fun selectSavedCustomSuggestion(label: String) {
+        _customCategoryInput.value = label
+        _customCategoryError.value = null
     }
 
     fun deleteCustomCategory(label: String) {
         viewModelScope.launch {
             preferences?.removeCustomGoalCategory(label)
-            if (!_isCustomSelected.value && _selectedCategoryLabel.value.equals(label, ignoreCase = true)) {
-                _selectedCategoryLabel.value = StudyGoalCategory.STUDY.displayName
+            if (_customCategoryInput.value.equals(label, ignoreCase = true)) {
+                _customCategoryInput.value = ""
             }
         }
     }
@@ -105,7 +107,7 @@ class AddGoalViewModel(
             "Select at least 1 minute"
         } else null
         val customErr = if (customActive) {
-            GoalCategoryValidator.validateCustomCategory(customInput, customCategories.value)
+            GoalCategoryValidator.validateCustomCategoryInput(customInput)
         } else null
 
         _titleError.value = titleErr
@@ -149,5 +151,6 @@ class AddGoalViewModel(
     companion object {
         const val CUSTOM_OPTION_LABEL = "Custom..."
         val GOAL_DURATION_PRESETS = listOf(25, 45, 60, 90, 120)
+        val HEALTH_EXAMPLE_TITLES = listOf("Meditate", "Stretch", "Walk", "Workout")
     }
 }

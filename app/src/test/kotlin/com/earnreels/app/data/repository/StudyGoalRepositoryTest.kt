@@ -31,7 +31,7 @@ class StudyGoalRepositoryTest {
         val goalId = repository.addGoal(
             title = "Physics Lecture 4",
             targetMinutes = 60,
-            category = StudyGoalCategory.LECTURE,
+            category = StudyGoalCategory.STUDY,
             date = "2026-11-17"
         )
 
@@ -80,7 +80,7 @@ class StudyGoalRepositoryTest {
         val goalId = repository.addGoal(
             title = "History Reading",
             targetMinutes = 30,
-            category = StudyGoalCategory.LESSON,
+            category = StudyGoalCategory.HEALTH,
             date = "2026-11-17"
         )
 
@@ -91,8 +91,8 @@ class StudyGoalRepositoryTest {
 
     @Test
     fun getGoalsForDate_returnsGoalsForSpecifiedDate() = runBlocking {
-        repository.addGoal("Goal 1", 30, StudyGoalCategory.LECTURE, "2026-11-17")
-        repository.addGoal("Goal 2", 45, StudyGoalCategory.REVISION, "2026-11-17")
+        repository.addGoal("Goal 1", 30, StudyGoalCategory.STUDY, "2026-11-17")
+        repository.addGoal("Goal 2", 45, StudyGoalCategory.HEALTH, "2026-11-17")
         repository.addGoal("Goal Other Date", 60, StudyGoalCategory.STUDY, "2026-11-16")
 
         val goals = repository.getGoalsForDate("2026-11-17").first()

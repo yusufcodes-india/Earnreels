@@ -31,6 +31,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.unit.dp
 import com.earnreels.app.domain.model.StudyGoal
+import com.earnreels.app.domain.model.StudyGoalCategory
 import com.earnreels.app.ui.theme.BorderSubtle
 import com.earnreels.app.ui.theme.CardShape
 import com.earnreels.app.ui.theme.CardSurface
@@ -39,6 +40,7 @@ import com.earnreels.app.ui.theme.CharcoalBackground
 import com.earnreels.app.ui.theme.PillShape
 import com.earnreels.app.ui.theme.PrimaryText
 import com.earnreels.app.ui.theme.ProgressAccent
+import com.earnreels.app.ui.theme.SleepAccent
 import com.earnreels.app.ui.theme.Spacing
 import com.earnreels.app.ui.theme.SuccessAccent
 import com.earnreels.app.ui.theme.TextMain
@@ -66,28 +68,18 @@ fun StudyGoalCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
-                    modifier = Modifier.weight(1f)
-                ) {
+                Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = goal.category.iconEmoji,
-                        style = MaterialTheme.typography.titleMedium
+                        text = goal.title,
+                        style = MaterialTheme.typography.titleSmall,
+                        color = TextMain,
+                        maxLines = 1
                     )
-                    Column {
-                        Text(
-                            text = goal.title,
-                            style = MaterialTheme.typography.titleSmall,
-                            color = TextMain,
-                            maxLines = 1
-                        )
-                        Text(
-                            text = goal.category.displayName,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = TextSecondary
-                        )
-                    }
+                    Text(
+                        text = goal.categoryLabel,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = if (goal.category == StudyGoalCategory.HEALTH) SleepAccent else TextSecondary
+                    )
                 }
 
                 IconButton(

@@ -6,10 +6,7 @@ object GoalCategoryValidator {
     const val MAX_CUSTOM_CATEGORIES = 10
     const val MAX_CATEGORY_LENGTH = 24
 
-    fun validateCustomCategory(
-        rawInput: String,
-        existingCustomCategories: List<String>
-    ): String? {
+    fun validateCustomCategoryInput(rawInput: String): String? {
         val trimmed = rawInput.trim()
         if (trimmed.isEmpty()) {
             return "Enter a category name"
@@ -23,6 +20,15 @@ object GoalCategoryValidator {
         if (matchesDefault || trimmed.equals("Custom", ignoreCase = true) || trimmed.equals("Custom...", ignoreCase = true)) {
             return "Already in default categories"
         }
+        return null
+    }
+
+    fun validateCustomCategory(
+        rawInput: String,
+        existingCustomCategories: List<String>
+    ): String? {
+        validateCustomCategoryInput(rawInput)?.let { return it }
+        val trimmed = rawInput.trim()
         val matchesCustom = existingCustomCategories.any { it.equals(trimmed, ignoreCase = true) }
         if (matchesCustom) {
             return "Category already exists"

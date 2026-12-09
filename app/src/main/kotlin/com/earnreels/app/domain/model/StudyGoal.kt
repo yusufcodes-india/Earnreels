@@ -17,34 +17,36 @@ data class StudyGoal(
         get() = if (targetMinutes > 0) (completedMinutes.toFloat() / targetMinutes.toFloat()).coerceIn(0f, 1f) else 0f
 }
 
-enum class StudyGoalCategory(val displayName: String, val iconEmoji: String) {
-    STUDY("Study", "📚"),
-    LECTURE("Lecture", "🎓"),
-    LESSON("Lesson", "📖"),
-    ASSIGNMENT("Assignment", "✍️"),
-    REVISION("Revision", "🔄"),
-    READING("Reading", "📕"),
-    PROJECT("Project", "🛠️"),
-    PRACTICE("Practice", "🧩"),
-    OTHER("Other", "🎯");
+enum class StudyGoalCategory(val displayName: String) {
+    STUDY("Study"),
+    HEALTH("Health"),
+    OTHER("Other");
 
     companion object {
         val DEFAULT_OPTIONS: List<StudyGoalCategory> = listOf(
             STUDY,
-            LECTURE,
-            LESSON,
-            ASSIGNMENT,
-            REVISION,
-            READING,
-            PROJECT,
-            PRACTICE
+            HEALTH
+        )
+
+        private val LEGACY_STUDY_NAMES = setOf(
+            "STUDY",
+            "LECTURE",
+            "LESSON",
+            "ASSIGNMENT",
+            "REVISION",
+            "READING",
+            "PROJECT",
+            "PRACTICE"
         )
 
         fun fromStored(raw: String): StudyGoalCategory? {
             val trimmed = raw.trim()
-            return entries.firstOrNull {
-                it.name.equals(trimmed, ignoreCase = true) ||
-                    it.displayName.equals(trimmed, ignoreCase = true)
+            val upper = trimmed.uppercase()
+            return when {
+                upper in LEGACY_STUDY_NAMES -> STUDY
+                upper == "HEALTH" -> HEALTH
+                upper == "OTHER" -> OTHER
+                else -> null
             }
         }
     }
