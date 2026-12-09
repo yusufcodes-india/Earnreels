@@ -3,11 +3,13 @@ package com.earnreels.app.features.settings
 import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.earnreels.app.blocking.LitePermissionHelper
 import com.earnreels.app.data.local.EarnReelsDatabase
 import com.earnreels.app.data.preferences.CommitmentState
 import com.earnreels.app.data.preferences.SleepSyncMetadata
 import com.earnreels.app.data.preferences.UserPreferences
 import com.earnreels.app.domain.model.AppSettings
+import com.earnreels.app.domain.model.BlockingMode
 import com.earnreels.app.health.HealthConnectManager
 import com.earnreels.app.health.HealthConnectStatus
 import kotlinx.coroutines.Dispatchers
@@ -46,9 +48,20 @@ class SettingsViewModel(
     private val _hasSleepPermission = MutableStateFlow(false)
     val hasSleepPermission: StateFlow<Boolean> = _hasSleepPermission.asStateFlow()
 
+    private val _hasUsageAccessPermission = MutableStateFlow(false)
+    val hasUsageAccessPermission: StateFlow<Boolean> = _hasUsageAccessPermission.asStateFlow()
+
+    private val _hasOverlayPermission = MutableStateFlow(false)
+    val hasOverlayPermission: StateFlow<Boolean> = _hasOverlayPermission.asStateFlow()
+
     init {
         checkHealthPermissions()
         promoteDuePendingGoals()
+    }
+
+    fun refreshLitePermissions(context: Context) {
+        _hasUsageAccessPermission.value = LitePermissionHelper.hasUsageStatsPermission(context)
+        _hasOverlayPermission.value = LitePermissionHelper.hasOverlayPermission(context)
     }
 
     fun promoteDuePendingGoals() {
@@ -147,6 +160,24 @@ class SettingsViewModel(
     fun setStrictMode(enabled: Boolean) {
         viewModelScope.launch {
             preferences.setStrictMode(enabled)
+        }
+    }
+
+    fun setBlockingMode(mode: BlockingMode) {
+        viewModelScope.launch {
+            preferences.setBlockingMode(mode)
+        }
+    }
+
+    fun setLiteMeterInstagram(enabled: Boolean) {
+        viewModelScope.launch {
+            preferences.setLiteMeterInstagram(enabled)
+        }
+    }
+
+    fun setLiteMeterYouTube(enabled: Boolean) {
+        viewModelScope.launch {
+            preferences.setLiteMeterYouTube(enabled)
         }
     }
 

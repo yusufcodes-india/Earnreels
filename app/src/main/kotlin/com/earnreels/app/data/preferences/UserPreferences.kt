@@ -13,6 +13,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.earnreels.app.core.time.TodayProvider
 import com.earnreels.app.domain.model.AppSettings
+import com.earnreels.app.domain.model.BlockingMode
 import com.earnreels.app.domain.model.FocusMode
 import com.earnreels.app.domain.model.PendingBedtime
 import com.earnreels.app.domain.model.PendingChange
@@ -75,6 +76,9 @@ class UserPreferences private constructor(
         val DAILY_REELS_CAP = intPreferencesKey("daily_reels_cap")
         val BLOCKING_ENABLED = booleanPreferencesKey("blocking_enabled")
         val STRICT_MODE_APP_BLOCKING = booleanPreferencesKey("strict_mode_app_blocking")
+        val BLOCKING_MODE = stringPreferencesKey("blocking_mode")
+        val LITE_METER_INSTAGRAM = booleanPreferencesKey("lite_meter_instagram")
+        val LITE_METER_YOUTUBE = booleanPreferencesKey("lite_meter_youtube")
 
         // Customizable rewards
         val REWARD_FOCUS_15 = intPreferencesKey("reward_focus_15")
@@ -173,6 +177,11 @@ class UserPreferences private constructor(
             dailyReelsCap = effectiveCap,
             blockingEnabled = prefs[Keys.BLOCKING_ENABLED] ?: true,
             strictModeAppBlocking = prefs[Keys.STRICT_MODE_APP_BLOCKING] ?: false,
+            blockingMode = prefs[Keys.BLOCKING_MODE]
+                ?.let { runCatching { BlockingMode.valueOf(it) }.getOrNull() }
+                ?: BlockingMode.PRECISE,
+            liteMeterInstagram = prefs[Keys.LITE_METER_INSTAGRAM] ?: true,
+            liteMeterYouTube = prefs[Keys.LITE_METER_YOUTUBE] ?: true,
             pendingDailyStepGoal = rawPendingSteps?.takeUnless { GoalLooseningGuard.isPendingDue(it, today) },
             pendingTargetBedtime = rawPendingBedtime?.takeUnless { GoalLooseningGuard.isPendingBedtimeDue(it, today) },
             pendingBedtimeToleranceMinutes = rawPendingTolerance?.takeUnless { GoalLooseningGuard.isPendingDue(it, today) },
@@ -428,6 +437,18 @@ class UserPreferences private constructor(
 
     suspend fun setStrictMode(enabled: Boolean) {
         dataStore.edit { it[Keys.STRICT_MODE_APP_BLOCKING] = enabled }
+    }
+
+    suspend fun setBlockingMode(mode: BlockingMode) {
+        dataStore.edit { it[Keys.BLOCKING_MODE] = mode.name }
+    }
+
+    suspend fun setLiteMeterInstagram(enabled: Boolean) {
+        dataStore.edit { it[Keys.LITE_METER_INSTAGRAM] = enabled }
+    }
+
+    suspend fun setLiteMeterYouTube(enabled: Boolean) {
+        dataStore.edit { it[Keys.LITE_METER_YOUTUBE] = enabled }
     }
 
     val commitmentStateFlow: Flow<CommitmentState> = dataStore.data.map { prefs ->

@@ -9,31 +9,26 @@ import android.view.accessibility.AccessibilityNodeInfo
 import com.earnreels.app.data.local.EarnReelsDatabase
 import com.earnreels.app.data.preferences.UserPreferences
 import com.earnreels.app.data.repository.RewardsRepository
+import com.earnreels.app.domain.model.BlockingMode
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import java.time.LocalDate
 
 class ReelsBlockerService : AccessibilityService() {
 
     private val exceptionHandler = CoroutineExceptionHandler { _, _ ->
-        stopWatchTicker()
+        if (::coordinator.isInitialized) coordinator.stopTicker()
     }
     private val serviceScope = CoroutineScope(Dispatchers.Main + SupervisorJob() + exceptionHandler)
-    private var tickerJob: Job? = null
 
     private lateinit var db: EarnReelsDatabase
     private lateinit var rewardsRepo: RewardsRepository
     private lateinit var preferences: UserPreferences
-
-    @Volatile
-    private var isCurrentlyOnReelsOrShorts = false
+    private lateinit var coordinator: BlockingSessionCoordinator
     private val blockerGuard = BlockerGuard()
 
     override fun onCreate() {
@@ -41,6 +36,13 @@ class ReelsBlockerService : AccessibilityService() {
         db = EarnReelsDatabase.getInstance(applicationContext)
         preferences = UserPreferences(applicationContext)
         rewardsRepo = RewardsRepository(db.reelsAllowanceDao(), db.rewardTransactionDao(), preferences)
+        coordinator = BlockingSessionCoordinator(
+            rewardsRepo = rewardsRepo,
+            blockerGuard = blockerGuard,
+            scope = serviceScope,
+            elapsedRealtimeMs = { SystemClock.elapsedRealtime() },
+            onTriggerBlocker = { launchBlocker() }
+        )
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
@@ -48,45 +50,26 @@ class ReelsBlockerService : AccessibilityService() {
 
         val packageName = event.packageName?.toString() ?: return
         if (packageName != INSTAGRAM_PACKAGE && packageName != YOUTUBE_PACKAGE) {
-            if (isCurrentlyOnReelsOrShorts) {
-                stopWatchTicker()
+            if (coordinator.isWatchingMeteredTarget) {
+                coordinator.stopTicker()
             }
             return
         }
 
         serviceScope.launch(Dispatchers.IO) {
             val settings = preferences.appSettingsFlow.first()
-            if (!settings.blockingEnabled) {
-                if (isCurrentlyOnReelsOrShorts) stopWatchTicker()
+            if (!settings.blockingEnabled || settings.blockingMode != BlockingMode.PRECISE) {
+                if (coordinator.isWatchingMeteredTarget) coordinator.stopTicker()
                 return@launch
             }
 
-            val today = LocalDate.now().toString()
-            val currentAllowance = rewardsRepo.getAllowanceForDateSync(today, settings.dailyReelsCap)
-
             val isTargetScreen = if (settings.strictModeAppBlocking) {
-                // Strict mode: blocks entire app when allowance is 0
                 true
             } else {
-                // Screen-level detection
                 isReelsOrShortsScreen(event)
             }
 
-            if (isTargetScreen) {
-                if (currentAllowance.currentAllowanceMinutes <= 0) {
-                    // Allowance is 0 -> Trigger blocker!
-                    triggerBlocker()
-                } else {
-                    // Allowance > 0 -> User is allowed to watch, start ticker
-                    if (!isCurrentlyOnReelsOrShorts) {
-                        startWatchTicker(today)
-                    }
-                }
-            } else {
-                if (isCurrentlyOnReelsOrShorts) {
-                    stopWatchTicker()
-                }
-            }
+            coordinator.evaluateTarget(isTargetScreen, settings.dailyReelsCap)
         }
     }
 
@@ -154,16 +137,8 @@ class ReelsBlockerService : AccessibilityService() {
         }
     }
 
-    private fun triggerBlocker() {
-        if (!blockerGuard.tryAcquireTrigger(SystemClock.elapsedRealtime())) {
-            // Monotonic cooldown active to prevent infinite loop or OS event flooding
-            return
-        }
-
-        stopWatchTicker()
-        // Take user back safely
+    private fun launchBlocker() {
         performGlobalAction(GLOBAL_ACTION_BACK)
-
         val intent = Intent(this, BlockerActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
         }
@@ -173,45 +148,18 @@ class ReelsBlockerService : AccessibilityService() {
         }
     }
 
-    private fun startWatchTicker(date: String) {
-        isCurrentlyOnReelsOrShorts = true
-        tickerJob?.cancel()
-        tickerJob = serviceScope.launch(Dispatchers.IO) {
-            while (isCurrentlyOnReelsOrShorts) {
-                // Wait 60 seconds of continuous watching
-                delay(60_000L)
-                if (!isCurrentlyOnReelsOrShorts) break
-
-                val hasRemaining = rewardsRepo.deductMinutes(date, 1)
-                if (!hasRemaining) {
-                    // Allowance reached zero while watching!
-                    serviceScope.launch(Dispatchers.Main) {
-                        triggerBlocker()
-                    }
-                    break
-                }
-            }
-        }
-    }
-
-    private fun stopWatchTicker() {
-        isCurrentlyOnReelsOrShorts = false
-        tickerJob?.cancel()
-        tickerJob = null
-    }
-
     override fun onInterrupt() {
-        stopWatchTicker()
+        if (::coordinator.isInitialized) coordinator.stopTicker()
     }
 
     override fun onDestroy() {
         super.onDestroy()
-        stopWatchTicker()
+        if (::coordinator.isInitialized) coordinator.stopTicker()
         serviceScope.cancel()
     }
 
     companion object {
-        const val INSTAGRAM_PACKAGE = "com.instagram.android"
-        const val YOUTUBE_PACKAGE = "com.google.android.youtube"
+        const val INSTAGRAM_PACKAGE = LiteUsageDetector.INSTAGRAM_PACKAGE
+        const val YOUTUBE_PACKAGE = LiteUsageDetector.YOUTUBE_PACKAGE
     }
 }

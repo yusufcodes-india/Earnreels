@@ -2,6 +2,11 @@ package com.earnreels.app.domain.model
 
 import java.util.Locale
 
+enum class BlockingMode {
+    PRECISE,
+    LITE
+}
+
 data class PendingChange<T>(
     val value: T,
     val effectiveDate: String
@@ -22,6 +27,9 @@ data class AppSettings(
     val dailyReelsCap: Int = DEFAULT_DAILY_CAP,
     val blockingEnabled: Boolean = true,
     val strictModeAppBlocking: Boolean = false,
+    val blockingMode: BlockingMode = BlockingMode.PRECISE,
+    val liteMeterInstagram: Boolean = true,
+    val liteMeterYouTube: Boolean = true,
     val pendingDailyStepGoal: PendingChange<Int>? = null,
     val pendingTargetBedtime: PendingBedtime? = null,
     val pendingBedtimeToleranceMinutes: PendingChange<Int>? = null,

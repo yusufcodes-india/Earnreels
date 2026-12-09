@@ -21,6 +21,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -36,10 +37,12 @@ import androidx.health.connect.client.PermissionController
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.earnreels.app.blocking.LitePermissionHelper
 import com.earnreels.app.config.ExternalIntentHelper
 import com.earnreels.app.data.preferences.SleepSyncMetadata
 import com.earnreels.app.data.preferences.SleepSyncState
 import com.earnreels.app.domain.model.AppSettings
+import com.earnreels.app.domain.model.BlockingMode
 import com.earnreels.app.domain.model.DailyHabitSummary
 import com.earnreels.app.domain.model.ReelsAllowance
 import com.earnreels.app.health.HealthConnectManager
@@ -89,6 +92,9 @@ fun TodayScreen(
     val stepsHealthState by viewModel.stepsHealthState.collectAsStateWithLifecycle()
     val manualSleepError by viewModel.manualSleepError.collectAsStateWithLifecycle()
     var showManualSleepDialog by remember { mutableStateOf(false) }
+    var hasAllLitePermissions by remember {
+        mutableStateOf(LitePermissionHelper.hasAllLitePermissions(context))
+    }
 
     val healthManager = remember(context) { HealthConnectManager(context) }
     val healthPermissionLauncher = rememberLauncherForActivityResult(
@@ -103,6 +109,7 @@ fun TodayScreen(
 
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         viewModel.refreshHealthData()
+        hasAllLitePermissions = LitePermissionHelper.hasAllLitePermissions(context)
     }
 
     TodayDashboardContent(
@@ -112,6 +119,9 @@ fun TodayScreen(
         completedFocusMinutes = completedFocus,
         sleepSyncMetadata = sleepSyncMetadata,
         stepsHealthState = stepsHealthState,
+        showLitePermissionsMissing = settings.blockingEnabled &&
+            settings.blockingMode == BlockingMode.LITE &&
+            !hasAllLitePermissions,
         onGrantSleepPermission = {
             healthPermissionLauncher.launch(healthManager.permissions)
         },
@@ -160,6 +170,7 @@ fun TodayDashboardContent(
     completedFocusMinutes: Int,
     sleepSyncMetadata: SleepSyncMetadata = SleepSyncMetadata(),
     stepsHealthState: SleepSyncState? = null,
+    showLitePermissionsMissing: Boolean = false,
     onGrantSleepPermission: () -> Unit = {},
     onInstallOrUpdateHealthConnect: () -> Unit = {},
     onOpenHealthConnectSettings: () -> Unit = {},
@@ -228,6 +239,25 @@ fun TodayDashboardContent(
                 text = "Start Focus",
                 onClick = onStartFocus
             )
+
+            if (showLitePermissionsMissing) {
+                Spacer(modifier = Modifier.height(Spacing.md))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "Lite mode needs Usage Access and Display over apps",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = SecondaryText,
+                        modifier = Modifier.weight(1f)
+                    )
+                    TextButton(onClick = onOpenSettings) {
+                        Text("Set up")
+                    }
+                }
+            }
 
             Spacer(modifier = Modifier.height(Spacing.xl))
 

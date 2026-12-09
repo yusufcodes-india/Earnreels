@@ -15,6 +15,7 @@ import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.ui.NavDisplay
+import com.earnreels.app.blocking.LiteBlockerService
 import com.earnreels.app.core.time.TodayProvider
 import com.earnreels.app.data.local.EarnReelsDatabase
 import com.earnreels.app.data.preferences.UserPreferences
@@ -50,11 +51,20 @@ fun MainNavigation(initialKey: NavKey = TodayNavKey) {
     val context = LocalContext.current
     val backStack = rememberNavBackStack(initialKey)
 
-    // Remember shared ViewModels
     val todayViewModel = remember(context) { TodayViewModel.create(context) }
     val rewardsViewModel = remember(context) { RewardsViewModel.create(context) }
     val historyViewModel = remember(context) { HistoryViewModel.create(context) }
     val settingsViewModel = remember(context) { SettingsViewModel.create(context) }
+
+    val activeSettings by settingsViewModel.settings.collectAsStateWithLifecycle()
+    LaunchedEffect(
+        activeSettings.blockingEnabled,
+        activeSettings.blockingMode,
+        activeSettings.liteMeterInstagram,
+        activeSettings.liteMeterYouTube
+    ) {
+        LiteBlockerService.syncState(context, activeSettings)
+    }
 
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         TodayProvider.shared.refresh()

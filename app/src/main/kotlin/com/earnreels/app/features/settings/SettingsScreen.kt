@@ -26,9 +26,13 @@ import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
@@ -47,7 +51,9 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.health.connect.client.PermissionController
+import com.earnreels.app.blocking.LitePermissionHelper
 import com.earnreels.app.config.ExternalIntentHelper
+import com.earnreels.app.domain.model.BlockingMode
 import com.earnreels.app.health.HealthConnectManager
 import com.earnreels.app.health.HealthConnectStatus
 import com.earnreels.app.ui.components.CompactHealthStatusLine
@@ -76,14 +82,19 @@ fun SettingsScreen(
     val commitmentState by viewModel.commitmentState.collectAsStateWithLifecycle()
     val healthConnectStatus by viewModel.healthConnectStatus.collectAsStateWithLifecycle()
     val hasHealthPermissions by viewModel.hasHealthPermissions.collectAsStateWithLifecycle()
+    val hasUsageAccess by viewModel.hasUsageAccessPermission.collectAsStateWithLifecycle()
+    val hasOverlay by viewModel.hasOverlayPermission.collectAsStateWithLifecycle()
     val sleepSyncMetadata by viewModel.sleepSyncMetadata.collectAsStateWithLifecycle()
 
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         viewModel.checkHealthPermissions()
+        viewModel.refreshLitePermissions(context)
     }
 
     var showResetDialog by remember { mutableStateOf(false) }
     var showAccessibilityDisclosure by remember { mutableStateOf(false) }
+    var showUsageAccessDisclosure by remember { mutableStateOf(false) }
+    var showOverlayDisclosure by remember { mutableStateOf(false) }
     var showHealthDisclosure by remember { mutableStateOf(false) }
 
     val healthConnectLauncher = rememberLauncherForActivityResult(
@@ -195,46 +206,148 @@ fun SettingsScreen(
 
                 Spacer(modifier = Modifier.height(Spacing.md))
 
-                // Strict Mode Toggle
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = "Strict Mode",
-                            style = MaterialTheme.typography.titleSmall,
-                            color = TextMain
-                        )
-                        Text(
-                            text = "Block entire Instagram/YouTube app instead of only Reels/Shorts surfaces",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = TextSecondary
-                        )
+                Text(
+                    text = "Blocking mode",
+                    style = MaterialTheme.typography.titleSmall,
+                    color = TextMain
+                )
+                Spacer(modifier = Modifier.height(Spacing.xs))
+                @OptIn(ExperimentalMaterial3Api::class)
+                SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+                    SegmentedButton(
+                        selected = settings.blockingMode == BlockingMode.PRECISE,
+                        onClick = { viewModel.setBlockingMode(BlockingMode.PRECISE) },
+                        shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
+                        modifier = Modifier.defaultMinSize(minHeight = 48.dp)
+                    ) {
+                        Text("Precise")
                     }
-                    Switch(
-                        checked = settings.strictModeAppBlocking,
-                        onCheckedChange = { viewModel.setStrictMode(it) },
-                        colors = SwitchDefaults.colors(
-                            checkedThumbColor = CharcoalBackground,
-                            checkedTrackColor = LimeAccent,
-                            checkedBorderColor = LimeAccent,
-                            uncheckedThumbColor = TextSecondary,
-                            uncheckedTrackColor = BorderSubtle,
-                            uncheckedBorderColor = BorderSubtle
-                        )
-                    )
+                    SegmentedButton(
+                        selected = settings.blockingMode == BlockingMode.LITE,
+                        onClick = { viewModel.setBlockingMode(BlockingMode.LITE) },
+                        shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
+                        modifier = Modifier.defaultMinSize(minHeight = 48.dp)
+                    ) {
+                        Text("Lite")
+                    }
                 }
+                Spacer(modifier = Modifier.height(Spacing.xs))
+                Text(
+                    text = if (settings.blockingMode == BlockingMode.LITE) {
+                        "Lite mode counts the whole app (Instagram/YouTube), not just Reels or Shorts, and avoids banking/payment app warnings."
+                    } else {
+                        "Precise mode detects Reels and Shorts using Accessibility."
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = TextSecondary
+                )
 
                 Spacer(modifier = Modifier.height(Spacing.md))
 
-                // Accessibility Settings Shortcut
-                SettingRow(
-                    label = "Accessibility Permission",
-                    value = "View Disclosure & Setup",
-                    onClick = { showAccessibilityDisclosure = true }
-                )
+                if (settings.blockingMode == BlockingMode.PRECISE) {
+                    // Strict Mode Toggle
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "Strict Mode",
+                                style = MaterialTheme.typography.titleSmall,
+                                color = TextMain
+                            )
+                            Text(
+                                text = "Block entire Instagram/YouTube app instead of only Reels/Shorts surfaces",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = TextSecondary
+                            )
+                        }
+                        Switch(
+                            checked = settings.strictModeAppBlocking,
+                            onCheckedChange = { viewModel.setStrictMode(it) },
+                            colors = SwitchDefaults.colors(
+                                checkedThumbColor = CharcoalBackground,
+                                checkedTrackColor = LimeAccent,
+                                checkedBorderColor = LimeAccent,
+                                uncheckedThumbColor = TextSecondary,
+                                uncheckedTrackColor = BorderSubtle,
+                                uncheckedBorderColor = BorderSubtle
+                            )
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.height(Spacing.md))
+
+                    // Accessibility Settings Shortcut
+                    SettingRow(
+                        label = "Accessibility Permission",
+                        value = "View Disclosure & Setup",
+                        onClick = { showAccessibilityDisclosure = true }
+                    )
+                } else {
+                    // Lite mode: metered apps + permissions
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .defaultMinSize(minHeight = 48.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "Meter Instagram",
+                            style = MaterialTheme.typography.titleSmall,
+                            color = TextMain
+                        )
+                        Switch(
+                            checked = settings.liteMeterInstagram,
+                            onCheckedChange = { viewModel.setLiteMeterInstagram(it) },
+                            colors = SwitchDefaults.colors(
+                                checkedThumbColor = CharcoalBackground,
+                                checkedTrackColor = LimeAccent,
+                                checkedBorderColor = LimeAccent,
+                                uncheckedThumbColor = TextSecondary,
+                                uncheckedTrackColor = BorderSubtle,
+                                uncheckedBorderColor = BorderSubtle
+                            )
+                        )
+                    }
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .defaultMinSize(minHeight = 48.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "Meter YouTube",
+                            style = MaterialTheme.typography.titleSmall,
+                            color = TextMain
+                        )
+                        Switch(
+                            checked = settings.liteMeterYouTube,
+                            onCheckedChange = { viewModel.setLiteMeterYouTube(it) },
+                            colors = SwitchDefaults.colors(
+                                checkedThumbColor = CharcoalBackground,
+                                checkedTrackColor = LimeAccent,
+                                checkedBorderColor = LimeAccent,
+                                uncheckedThumbColor = TextSecondary,
+                                uncheckedTrackColor = BorderSubtle,
+                                uncheckedBorderColor = BorderSubtle
+                            )
+                        )
+                    }
+                    SettingRow(
+                        label = "Usage Access",
+                        value = if (hasUsageAccess) "Granted" else "Setup required",
+                        onClick = { showUsageAccessDisclosure = true }
+                    )
+                    SettingRow(
+                        label = "Display over other apps",
+                        value = if (hasOverlay) "Granted" else "Setup required",
+                        onClick = { showOverlayDisclosure = true }
+                    )
+                }
             }
         }
 
@@ -526,7 +639,89 @@ fun SettingsScreen(
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showAccessibilityDisclosure = false }) {
+                Row {
+                    TextButton(
+                        onClick = {
+                            showAccessibilityDisclosure = false
+                            viewModel.setBlockingMode(BlockingMode.LITE)
+                        }
+                    ) {
+                        Text("Switch to Lite", color = LimeAccent)
+                    }
+                    TextButton(onClick = { showAccessibilityDisclosure = false }) {
+                        Text("Cancel", color = TextSecondary)
+                    }
+                }
+            }
+        )
+    }
+
+    if (showUsageAccessDisclosure) {
+        AlertDialog(
+            onDismissRequest = { showUsageAccessDisclosure = false },
+            containerColor = CardSurface,
+            title = {
+                Text(
+                    text = "Usage Access Disclosure",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = TextMain
+                )
+            },
+            text = {
+                Text(
+                    text = "Lite mode uses Android Usage Access strictly to check whether Instagram or YouTube is currently in the foreground while your screen is on. No screen content is read, and only consumed minutes are stored locally.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = TextSecondary
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showUsageAccessDisclosure = false
+                        runCatching { context.startActivity(LitePermissionHelper.usageAccessSettingsIntent()) }
+                    }
+                ) {
+                    Text("Open Usage Access", color = LimeAccent)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showUsageAccessDisclosure = false }) {
+                    Text("Cancel", color = TextSecondary)
+                }
+            }
+        )
+    }
+
+    if (showOverlayDisclosure) {
+        AlertDialog(
+            onDismissRequest = { showOverlayDisclosure = false },
+            containerColor = CardSurface,
+            title = {
+                Text(
+                    text = "Display Over Other Apps",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = TextMain
+                )
+            },
+            text = {
+                Text(
+                    text = "EarnReels uses this permission in Lite mode only to show the calm blocker screen when your allowance reaches 0 while Instagram or YouTube is open. Payment and banking apps are never blocked or overlaid.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = TextSecondary
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showOverlayDisclosure = false
+                        runCatching { context.startActivity(LitePermissionHelper.overlaySettingsIntent(context)) }
+                    }
+                ) {
+                    Text("Allow Display Over Apps", color = LimeAccent)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showOverlayDisclosure = false }) {
                     Text("Cancel", color = TextSecondary)
                 }
             }
