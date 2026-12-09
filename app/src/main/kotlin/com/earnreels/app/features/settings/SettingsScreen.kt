@@ -505,6 +505,11 @@ fun SettingsScreen(
                         style = MaterialTheme.typography.bodySmall,
                         color = TextSecondary
                     )
+                    Text(
+                        text = "• Payment & Banking Apps: While Accessibility is enabled, some payment or banking apps (such as Google Pay) may show security warnings or refuse to work. You can switch to Lite mode (no Accessibility) or use the quick toggle options in Settings.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = LimeAccent
+                    )
                 }
             },
             confirmButton = {
