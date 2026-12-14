@@ -95,16 +95,30 @@ EarnReels is built on a minimal, calm, premium dark **"Calm Graphite"** design l
 
 ## Best-Effort Reels and Shorts Blocking
 
-### How Blocking Works
-EarnReels uses an on-device Android `AccessibilityService` (`ReelsBlockerService`) that observes window and content change events (`TYPE_WINDOW_STATE_CHANGED`, `TYPE_WINDOW_CONTENT_CHANGED`).
+### Blocking Modes: Precise vs. Lite
+EarnReels supports two mutually exclusive blocking backends sharing the same wallet, cooldown (`2,000 ms`), and midnight reset rules:
 
-1. **Targeted Surface Detection**: When Instagram or YouTube is in the foreground, the service inspects view hierarchies for short-form video identifiers (such as `reel_viewer`, `shorts_container`, and specific content descriptions).
-2. **Debounce & Event Limiting**: A 2,000 ms cooldown timestamp prevents event floods, UI freezes, or infinite launch loops.
-3. **Calm Blocker Presentation**: When your Reels Wallet balance reaches 0 minutes, `BlockerActivity` is launched with a clear message, next recommended healthy action, and safe navigation options back to EarnReels or your launcher.
-4. **Active Allowance Consumption**: While short-form video is actively playing and you have remaining time, a background coroutine decrements your allowance minute-by-minute until exhausted.
+1. **Precise Mode (Accessibility — `ReelsBlockerService`)**:
+   - Restricted to `com.instagram.android` and `com.google.android.youtube` (`typeWindowStateChanged | typeWindowContentChanged`, `flagDefault`, no `flagRetrieveInteractiveWindows`, no `isAccessibilityTool`).
+   - Inspects view hierarchies for Reels/Shorts identifiers (or blocks the whole app when **Strict Mode** is enabled), decrements allowance minute-by-minute, and launches `BlockerActivity` at `0` minutes.
+2. **Lite Mode (No Accessibility — `LiteBlockerService`)**:
+   - Uses `UsageStatsManager.queryEvents` (`PACKAGE_USAGE_STATS`) and `SYSTEM_ALERT_WINDOW` to monitor only user-selected metered apps (**Instagram** and/or **YouTube**) every 3 seconds while the screen is on (stops immediately when the screen turns off).
+   - **Counts the whole app** (not just Reels or Shorts) and never blocks or overlays payment/banking apps or any non-selected app.
+   - Only inspects the foreground package name; nothing is stored beyond minutes consumed.
+
+### Google Pay & Banking App Note
+Banking and UPI apps (such as Google Pay) check whether any non-system `AccessibilityService` is enabled on Android and may display security warnings or refuse to run while Precise mode's Accessibility service is active. To avoid warnings:
+- Switch **Settings → Blocking mode** to **Lite** (no Accessibility service required), **or**
+- Use **Pause for payments** on the Today screen (5, 15, or 30 minutes, or until resumed) or the **EarnReels blocking** Quick Settings tile.
+
+### Payment-Safe Quick Toggle (Personal / Sideload Builds)
+For debug/sideloaded builds (`app/src/debug/AndroidManifest.xml` declares `WRITE_SECURE_SETTINGS`; release builds omit it), you can grant permission once via ADB so EarnReels and its **EarnReels blocking** Quick Settings tile can toggle `ReelsBlockerService` directly (preserving all other enabled accessibility services):
+```bash
+adb shell pm grant com.earnreels.app android.permission.WRITE_SECURE_SETTINGS
+```
 
 ### Strict Mode
-For users who want zero distractions or when third-party app updates change internal view IDs, **Strict Mode** can be enabled in Settings. In Strict Mode, EarnReels blocks the entire Instagram or YouTube application whenever your allowance is 0 minutes.
+In Precise mode, enabling **Strict Mode** blocks the entire Instagram or YouTube app whenever your allowance is 0 minutes. Lite mode always enforces whole-app metering for the selected apps.
 
 ### Known Limitations
 - **Best-Effort Detection**: Instagram and YouTube frequently update their layouts, obfuscated class names, and view hierarchies without notice. Screen-level detection is inherently best-effort.
@@ -163,8 +177,11 @@ EarnReels is built strictly on local-first and privacy-respecting foundations:
 | `FOREGROUND_SERVICE` | Normal | Maintains focus timer execution while the device screen is off. |
 | `FOREGROUND_SERVICE_SPECIAL_USE` | Special Use | Declares dedicated foreground timer functionality per Android 14+ requirements. |
 | `POST_NOTIFICATIONS` | Runtime (API 33+) | Displays live focus timer countdown in the notification shade. |
-| `BIND_ACCESSIBILITY_SERVICE` | System | Detects Instagram Reels and YouTube Shorts surfaces on screen. |
-| `RECEIVE_BOOT_COMPLETED` | Normal | Re-schedules midnight reset worker after device reboot. |
+| `BIND_ACCESSIBILITY_SERVICE` | System | Detects Instagram Reels and YouTube Shorts surfaces on screen (Precise mode). |
+| `PACKAGE_USAGE_STATS` | Special Access | Reads foreground package name in Lite mode while screen is on (no content inspection). |
+| `SYSTEM_ALERT_WINDOW` | Special Access | Displays `BlockerActivity` from background in Lite mode when allowance is 0. |
+| `WRITE_SECURE_SETTINGS` | Debug/Sideload only | Optional ADB-granted permission (`src/debug/AndroidManifest.xml`) for Quick Settings tile & payment pause toggle. |
+| `RECEIVE_BOOT_COMPLETED` | Normal | Re-schedules midnight reset worker and Lite mode after device reboot. |
 
 ---
 
