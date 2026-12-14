@@ -51,6 +51,7 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.health.connect.client.PermissionController
+import com.earnreels.app.blocking.AccessibilitySecureToggle
 import com.earnreels.app.blocking.LitePermissionHelper
 import com.earnreels.app.config.ExternalIntentHelper
 import com.earnreels.app.domain.model.BlockingMode
@@ -84,6 +85,8 @@ fun SettingsScreen(
     val hasHealthPermissions by viewModel.hasHealthPermissions.collectAsStateWithLifecycle()
     val hasUsageAccess by viewModel.hasUsageAccessPermission.collectAsStateWithLifecycle()
     val hasOverlay by viewModel.hasOverlayPermission.collectAsStateWithLifecycle()
+    val hasWriteSecureSettings by viewModel.hasWriteSecureSettings.collectAsStateWithLifecycle()
+    val isAccessibilityEnabled by viewModel.isAccessibilityServiceEnabled.collectAsStateWithLifecycle()
     val sleepSyncMetadata by viewModel.sleepSyncMetadata.collectAsStateWithLifecycle()
 
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
@@ -95,6 +98,7 @@ fun SettingsScreen(
     var showAccessibilityDisclosure by remember { mutableStateOf(false) }
     var showUsageAccessDisclosure by remember { mutableStateOf(false) }
     var showOverlayDisclosure by remember { mutableStateOf(false) }
+    var showQuickToggleSetupDialog by remember { mutableStateOf(false) }
     var showHealthDisclosure by remember { mutableStateOf(false) }
 
     val healthConnectLauncher = rememberLauncherForActivityResult(
@@ -285,6 +289,51 @@ fun SettingsScreen(
                         value = "View Disclosure & Setup",
                         onClick = { showAccessibilityDisclosure = true }
                     )
+
+                    Spacer(modifier = Modifier.height(Spacing.md))
+
+                    if (hasWriteSecureSettings) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .defaultMinSize(minHeight = 48.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "Quick Toggle (Payment-Safe)",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    color = TextMain
+                                )
+                                Text(
+                                    text = "Turn Accessibility on or off without leaving EarnReels",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = TextSecondary
+                                )
+                            }
+                            Switch(
+                                checked = isAccessibilityEnabled,
+                                onCheckedChange = { enable ->
+                                    viewModel.toggleAccessibilityViaSecureSettings(context, enable)
+                                },
+                                colors = SwitchDefaults.colors(
+                                    checkedThumbColor = CharcoalBackground,
+                                    checkedTrackColor = LimeAccent,
+                                    checkedBorderColor = LimeAccent,
+                                    uncheckedThumbColor = TextSecondary,
+                                    uncheckedTrackColor = BorderSubtle,
+                                    uncheckedBorderColor = BorderSubtle
+                                )
+                            )
+                        }
+                    } else {
+                        SettingRow(
+                            label = "Quick Toggle (Sideload)",
+                            value = "Setup required",
+                            onClick = { showQuickToggleSetupDialog = true }
+                        )
+                    }
                 } else {
                     // Lite mode: metered apps + permissions
                     Row(
@@ -723,6 +772,40 @@ fun SettingsScreen(
             dismissButton = {
                 TextButton(onClick = { showOverlayDisclosure = false }) {
                     Text("Cancel", color = TextSecondary)
+                }
+            }
+        )
+    }
+
+    if (showQuickToggleSetupDialog) {
+        val adbCommand = AccessibilitySecureToggle.adbGrantCommand(context.packageName)
+        AlertDialog(
+            onDismissRequest = { showQuickToggleSetupDialog = false },
+            containerColor = CardSurface,
+            title = {
+                Text(
+                    text = "Quick Toggle Setup (Sideload)",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = TextMain
+                )
+            },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                    Text(
+                        text = "For personal/sideloaded builds, grant WRITE_SECURE_SETTINGS once via ADB so EarnReels and its Quick Settings tile can toggle Accessibility cleanly before opening payment apps:",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = TextSecondary
+                    )
+                    Text(
+                        text = adbCommand,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = LimeAccent
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showQuickToggleSetupDialog = false }) {
+                    Text("Done", color = LimeAccent)
                 }
             }
         )

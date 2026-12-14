@@ -13,6 +13,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
 import androidx.core.content.ContextCompat
+import com.earnreels.app.blocking.EarnReelsTileService
 import com.earnreels.app.core.time.TodayProvider
 import com.earnreels.app.ui.theme.EarnReelsTheme
 import com.earnreels.app.worker.MidnightResetWorker
@@ -47,6 +48,7 @@ class MainActivity : ComponentActivity() {
 
         val isHealthRationaleIntent = intent?.action == ACTION_SHOW_PERMISSIONS_RATIONALE ||
             intent?.action == ACTION_VIEW_PERMISSION_USAGE
+        val openSettingsFromTile = intent?.getBooleanExtra(EarnReelsTileService.EXTRA_OPEN_SETTINGS, false) == true
 
         setContent {
             EarnReelsTheme {
@@ -55,7 +57,11 @@ class MainActivity : ComponentActivity() {
                     color = MaterialTheme.colorScheme.background
                 ) {
                     MainNavigation(
-                        initialKey = if (isHealthRationaleIntent) HealthRationaleNavKey else TodayNavKey
+                        initialKey = when {
+                            isHealthRationaleIntent -> HealthRationaleNavKey
+                            openSettingsFromTile -> SettingsNavKey
+                            else -> TodayNavKey
+                        }
                     )
                 }
             }

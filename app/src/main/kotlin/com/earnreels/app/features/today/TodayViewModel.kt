@@ -92,6 +92,9 @@ class TodayViewModel(
     val sleepSyncMetadata: StateFlow<SleepSyncMetadata> = preferences.sleepSyncMetadataFlow
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), SleepSyncMetadata())
 
+    val paymentPauseUntilMillis: StateFlow<Long?> = preferences.paymentPauseUntilMillisFlow
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
+
     private val _stepsHealthState = MutableStateFlow<SleepSyncState?>(null)
     val stepsHealthState: StateFlow<SleepSyncState?> = _stepsHealthState.asStateFlow()
 

@@ -3,6 +3,7 @@ package com.earnreels.app.features.settings
 import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.earnreels.app.blocking.AccessibilitySecureToggle
 import com.earnreels.app.blocking.LitePermissionHelper
 import com.earnreels.app.data.local.EarnReelsDatabase
 import com.earnreels.app.data.preferences.CommitmentState
@@ -54,6 +55,12 @@ class SettingsViewModel(
     private val _hasOverlayPermission = MutableStateFlow(false)
     val hasOverlayPermission: StateFlow<Boolean> = _hasOverlayPermission.asStateFlow()
 
+    private val _hasWriteSecureSettings = MutableStateFlow(false)
+    val hasWriteSecureSettings: StateFlow<Boolean> = _hasWriteSecureSettings.asStateFlow()
+
+    private val _isAccessibilityServiceEnabled = MutableStateFlow(false)
+    val isAccessibilityServiceEnabled: StateFlow<Boolean> = _isAccessibilityServiceEnabled.asStateFlow()
+
     init {
         checkHealthPermissions()
         promoteDuePendingGoals()
@@ -62,6 +69,14 @@ class SettingsViewModel(
     fun refreshLitePermissions(context: Context) {
         _hasUsageAccessPermission.value = LitePermissionHelper.hasUsageStatsPermission(context)
         _hasOverlayPermission.value = LitePermissionHelper.hasOverlayPermission(context)
+        _hasWriteSecureSettings.value = AccessibilitySecureToggle.hasWriteSecureSettings(context)
+        _isAccessibilityServiceEnabled.value = AccessibilitySecureToggle.isServiceEnabled(context)
+    }
+
+    fun toggleAccessibilityViaSecureSettings(context: Context, enable: Boolean) {
+        if (AccessibilitySecureToggle.setServiceEnabled(context, enable)) {
+            _isAccessibilityServiceEnabled.value = AccessibilitySecureToggle.isServiceEnabled(context)
+        }
     }
 
     fun promoteDuePendingGoals() {

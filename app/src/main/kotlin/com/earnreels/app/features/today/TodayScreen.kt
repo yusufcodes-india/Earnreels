@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -16,9 +17,11 @@ import androidx.compose.material.icons.automirrored.rounded.DirectionsRun
 import androidx.compose.material.icons.rounded.Bedtime
 import androidx.compose.material.icons.rounded.HourglassEmpty
 import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -38,6 +41,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.earnreels.app.blocking.LitePermissionHelper
+import com.earnreels.app.blocking.PaymentPauseScheduler
 import com.earnreels.app.config.ExternalIntentHelper
 import com.earnreels.app.data.preferences.SleepSyncMetadata
 import com.earnreels.app.data.preferences.SleepSyncState
@@ -90,8 +94,10 @@ fun TodayScreen(
     val completedFocus by viewModel.completedFocusMinutes.collectAsStateWithLifecycle()
     val sleepSyncMetadata by viewModel.sleepSyncMetadata.collectAsStateWithLifecycle()
     val stepsHealthState by viewModel.stepsHealthState.collectAsStateWithLifecycle()
+    val paymentPauseUntilMillis by viewModel.paymentPauseUntilMillis.collectAsStateWithLifecycle()
     val manualSleepError by viewModel.manualSleepError.collectAsStateWithLifecycle()
     var showManualSleepDialog by remember { mutableStateOf(false) }
+    var showPaymentPauseDialog by remember { mutableStateOf(false) }
     var hasAllLitePermissions by remember {
         mutableStateOf(LitePermissionHelper.hasAllLitePermissions(context))
     }
@@ -110,6 +116,9 @@ fun TodayScreen(
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         viewModel.refreshHealthData()
         hasAllLitePermissions = LitePermissionHelper.hasAllLitePermissions(context)
+        if (PaymentPauseScheduler.isPauseExpired(paymentPauseUntilMillis, System.currentTimeMillis())) {
+            PaymentPauseScheduler.resumeFromPause(context)
+        }
     }
 
     TodayDashboardContent(
@@ -119,6 +128,9 @@ fun TodayScreen(
         completedFocusMinutes = completedFocus,
         sleepSyncMetadata = sleepSyncMetadata,
         stepsHealthState = stepsHealthState,
+        paymentPauseUntilMillis = paymentPauseUntilMillis,
+        onPauseForPayments = { showPaymentPauseDialog = true },
+        onResumeFromPause = { PaymentPauseScheduler.resumeFromPause(context) },
         showLitePermissionsMissing = settings.blockingEnabled &&
             settings.blockingMode == BlockingMode.LITE &&
             !hasAllLitePermissions,
@@ -160,6 +172,62 @@ fun TodayScreen(
             }
         )
     }
+
+    if (showPaymentPauseDialog) {
+        AlertDialog(
+            onDismissRequest = { showPaymentPauseDialog = false },
+            containerColor = com.earnreels.app.ui.theme.CardSurface,
+            title = {
+                Text(
+                    text = "Pause for payments",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = PrimaryText
+                )
+            },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+                    Text(
+                        text = "Temporarily turns blocking off while you use Google Pay or banking apps, then resumes automatically.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = SecondaryText
+                    )
+                    listOf(5, 15, 30).forEach { mins ->
+                        TextButton(
+                            onClick = {
+                                showPaymentPauseDialog = false
+                                PaymentPauseScheduler.pauseForPayments(context, mins)
+                            },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .defaultMinSize(minHeight = 48.dp)
+                        ) {
+                            Text("Pause for $mins minutes")
+                        }
+                    }
+                    TextButton(
+                        onClick = {
+                            showPaymentPauseDialog = false
+                            PaymentPauseScheduler.pauseForPayments(context, null)
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .defaultMinSize(minHeight = 48.dp)
+                    ) {
+                        Text("Pause until I resume")
+                    }
+                }
+            },
+            confirmButton = {},
+            dismissButton = {
+                TextButton(
+                    onClick = { showPaymentPauseDialog = false },
+                    modifier = Modifier.defaultMinSize(minHeight = 48.dp)
+                ) {
+                    Text("Cancel", color = SecondaryText)
+                }
+            }
+        )
+    }
 }
 
 @Composable
@@ -170,6 +238,9 @@ fun TodayDashboardContent(
     completedFocusMinutes: Int,
     sleepSyncMetadata: SleepSyncMetadata = SleepSyncMetadata(),
     stepsHealthState: SleepSyncState? = null,
+    paymentPauseUntilMillis: Long? = null,
+    onPauseForPayments: () -> Unit = {},
+    onResumeFromPause: () -> Unit = {},
     showLitePermissionsMissing: Boolean = false,
     onGrantSleepPermission: () -> Unit = {},
     onInstallOrUpdateHealthConnect: () -> Unit = {},
@@ -256,6 +327,36 @@ fun TodayDashboardContent(
                     TextButton(onClick = onOpenSettings) {
                         Text("Set up")
                     }
+                }
+            }
+
+            if (paymentPauseUntilMillis != null) {
+                Spacer(modifier = Modifier.height(Spacing.sm))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "Blocking paused for payments",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = SleepAccent,
+                        modifier = Modifier.weight(1f)
+                    )
+                    TextButton(
+                        onClick = onResumeFromPause,
+                        modifier = Modifier.defaultMinSize(minHeight = 48.dp)
+                    ) {
+                        Text("Resume")
+                    }
+                }
+            } else if (settings.blockingEnabled) {
+                Spacer(modifier = Modifier.height(Spacing.sm))
+                OutlinedButton(
+                    onClick = onPauseForPayments,
+                    modifier = Modifier.defaultMinSize(minHeight = 48.dp)
+                ) {
+                    Text("Pause for payments")
                 }
             }
 

@@ -104,6 +104,9 @@ class UserPreferences private constructor(
         // Focus mode preference
         val LAST_FOCUS_MODE = stringPreferencesKey("last_focus_mode")
 
+        // Payment pause
+        val PAYMENT_PAUSE_UNTIL_MILLIS = longPreferencesKey("payment_pause_until_millis")
+
         // Active focus session persistence (survives process death, detects reboot)
         val ACTIVE_SESSION_ID = longPreferencesKey("active_focus_session_id")
         val ACTIVE_SESSION_MODE = stringPreferencesKey("active_focus_session_mode")
@@ -541,6 +544,20 @@ class UserPreferences private constructor(
 
     suspend fun setLastFocusMode(mode: FocusMode) {
         dataStore.edit { it[Keys.LAST_FOCUS_MODE] = mode.name }
+    }
+
+    val paymentPauseUntilMillisFlow: Flow<Long?> = dataStore.data.map { prefs ->
+        prefs[Keys.PAYMENT_PAUSE_UNTIL_MILLIS]?.takeIf { it > 0L }
+    }
+
+    suspend fun setPaymentPauseUntilMillis(untilMillis: Long?) {
+        dataStore.edit { prefs ->
+            if (untilMillis != null && untilMillis > 0L) {
+                prefs[Keys.PAYMENT_PAUSE_UNTIL_MILLIS] = untilMillis
+            } else {
+                prefs.remove(Keys.PAYMENT_PAUSE_UNTIL_MILLIS)
+            }
+        }
     }
 
     val activeFocusSessionFlow: Flow<ActiveFocusSessionState?> = dataStore.data.map { prefs ->
