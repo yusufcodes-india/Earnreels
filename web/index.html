@@ -12,309 +12,325 @@
 <body>
   <a class="skip-link" href="#main-content">Skip to main content</a>
 
-  <!-- Entry Gate: hidden in HTML for no-JS safety, activated by gate.js with 3s auto-continue -->
-  <div id="entry-gate" class="entry-gate" role="dialog" aria-modal="true" aria-labelledby="gate-title" hidden>
-    <div class="gate-card">
-      <div class="gate-kicker">EarnReels</div>
-      <h2 id="gate-title" class="gate-title">Earn your scroll.</h2>
-      <p class="gate-sub">Focus, steps, and sleep unlock intentional Reels time.</p>
-
-      <div class="gate-ring-wrap">
-        <svg class="gate-ring-svg" viewBox="0 0 100 100" aria-hidden="true">
-          <circle class="gate-ring-track" cx="50" cy="50" r="44" />
-          <circle id="gate-ring-progress" class="gate-ring-progress" cx="50" cy="50" r="44" />
-        </svg>
-        <button id="gate-hold-btn" class="gate-hold-btn" type="button" aria-label="Hold to unlock, or press Enter">
-          Hold to unlock
-        </button>
-      </div>
-
-      <div class="gate-actions">
-        <button id="gate-tap-btn" class="btn btn-secondary" type="button">Tap to enter</button>
-        <button id="gate-skip-btn" class="btn btn-secondary" type="button">Skip</button>
-      </div>
-      <p id="gate-countdown" class="gate-countdown" aria-live="polite">Auto-continuing in 3s</p>
+  <!-- Architectural 12-Column Grid Guides -->
+  <div class="grid-guides" aria-hidden="true">
+    <div class="grid-guides-inner">
+      <div class="grid-guide-col hide-sm"></div>
+      <div class="grid-guide-col hide-sm"></div>
+      <div class="grid-guide-col"></div>
+      <div class="grid-guide-col hide-lg"></div>
+      <div class="grid-guide-col hide-lg"></div>
+      <div class="grid-guide-col"></div>
+      <div class="grid-guide-col hide-lg"></div>
+      <div class="grid-guide-col hide-lg"></div>
+      <div class="grid-guide-col"></div>
+      <div class="grid-guide-col hide-sm"></div>
+      <div class="grid-guide-col hide-lg"></div>
+      <div></div>
     </div>
   </div>
 
-  <header class="site-header">
+  <!-- Navigation -->
+  <header id="site-header" class="site-header">
     <div class="container header-inner">
-      <a class="brand" href="./index.html">
-        <img class="brand-icon" src="/assets/icon.svg" alt="" width="36" height="36">
-        <span>EarnReels</span>
+      <a class="brand" href="#hero" aria-label="EarnReels - Back to top">
+        <span class="monogram">ER</span>
+        <span class="brand-text">
+          <span class="brand-name">EarnReels</span>
+          <span class="brand-sub">Android · 100% Offline</span>
+        </span>
       </a>
+
       <nav class="site-nav" aria-label="Primary navigation">
-        <a class="nav-link" href="#how-it-works">How it works</a>
-        <a class="nav-link" href="#download">Download</a>
+        <a class="nav-link" href="#loop">The Loop</a>
+        <a class="nav-link" href="#architecture">Architecture</a>
         <a class="nav-link" href="#install">Install</a>
-        <a class="nav-link" href="#permissions">Permissions</a>
-        <a class="nav-link" href="./privacy.html">Privacy</a>
       </nav>
+
+      <div class="header-actions">
+        <a class="header-pill" href="https://github.com/yusufcodes-india/Earnreels" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a class="header-pill" href="./privacy.html">Privacy</a>
+        <button id="theme-toggle" class="theme-btn" type="button" aria-label="Switch to light theme">Light</button>
+      </div>
     </div>
   </header>
 
-  <main id="main-content" class="container">
-    <!-- Hero + 4-Scene Scroll Story Showcase -->
-    <section id="showcase" aria-labelledby="hero-title">
-      <div class="showcase-grid">
-        <div class="showcase-copy">
-          <!-- Hero Card -->
-          <div class="card hero-card">
-            <div class="hero-kicker">
-              <img class="hero-icon-small" src="/assets/icon.svg" alt="" width="28" height="28">
-              <span>Local-First Android Focus App</span>
+  <main id="main-content">
+    <!-- Hero: 7/5 Editorial Split -->
+    <section id="hero" class="hero-section" aria-labelledby="hero-title">
+      <div class="container">
+        <div class="hero-grid">
+          <div>
+            <div class="eyebrow">
+              <span class="pulse-dot" aria-hidden="true">
+                <span class="pulse-dot-ring"></span>
+                <span class="pulse-dot-core"></span>
+              </span>
+              <span class="eyebrow-text">Local-First Android · Zero Internet Permission</span>
             </div>
-            <h1 id="hero-title">Earn your scroll.</h1>
-            <p class="hero-subtitle">Turn uninterrupted focus, daily steps, workouts, and consistent sleep into intentional, capped Instagram Reels and YouTube Shorts time.</p>
 
-            <dl class="meta-grid" aria-label="Release summary">
+            <h1 id="hero-title" class="hero-title">
+              Earn your scroll. <em>Keep your focus.</em>
+            </h1>
+
+            <p class="hero-lead">
+              Turn uninterrupted focus blocks, daily steps, workouts, and consistent sleep into intentional, capped Instagram Reels and YouTube Shorts time.
+            </p>
+
+            <div class="hero-actions">
+              <a id="download-apk-link" class="btn btn-primary" href="https://github.com/yusufcodes-india/Earnreels/releases" hidden>Download Signed APK</a>
+              <button id="download-apk-disabled" class="btn btn-primary" type="button" disabled>No release available yet</button>
+              <a class="btn" href="#install">Install Guide</a>
+              <a class="btn btn-mono" href="https://github.com/yusufcodes-india/Earnreels" target="_blank" rel="noopener noreferrer">Source</a>
+            </div>
+
+            <div class="hero-meta-strip">
+              <span>Version <strong id="meta-version">—</strong></span>
+              <span>Size <strong id="meta-size">—</strong></span>
+              <span>Released <strong id="meta-date">—</strong></span>
+              <span>Target <strong id="meta-android">Android 10+</strong></span>
+            </div>
+          </div>
+
+          <!-- Interactive System Canvas: Live Reels Wallet Simulator -->
+          <aside aria-label="Interactive Reels Wallet simulator">
+            <div class="canvas-card">
+              <div class="canvas-meta">
+                <span class="canvas-meta-tag">System Canvas</span>
+                <span class="canvas-meta-accent">Reels Wallet · 30m Cap</span>
+              </div>
+
+              <div class="wallet-stage">
+                <div class="wallet-ring-wrap">
+                  <svg class="wallet-svg" viewBox="0 0 172 172" aria-hidden="true">
+                    <circle class="wallet-track" cx="86" cy="86" r="74" />
+                    <circle id="sim-ring-progress" class="wallet-progress" cx="86" cy="86" r="74" />
+                  </svg>
+                  <div class="wallet-center">
+                    <div id="sim-balance" class="wallet-mins">12</div>
+                    <div class="wallet-unit">min left</div>
+                  </div>
+                </div>
+              </div>
+
+              <div id="sim-status" class="wallet-status-line" aria-live="polite">12 / 30 min daily cap</div>
+
+              <div class="sim-chips" role="group" aria-label="Try habit rewards">
+                <button class="sim-chip" type="button" data-sim-add="5" data-sim-label="25m Focus">+25m Focus (+5m)</button>
+                <button class="sim-chip" type="button" data-sim-add="10" data-sim-label="Steps">+Steps (+10m)</button>
+                <button class="sim-chip" type="button" data-sim-add="15" data-sim-label="Workout">+Workout (+15m)</button>
+                <button class="sim-chip" type="button" data-sim-add="10" data-sim-label="Sleep">+Sleep (+10m)</button>
+                <button id="sim-watch-btn" class="sim-chip sim-chip-watch" type="button">Watch 1m</button>
+                <button id="sim-reset-btn" class="sim-chip sim-chip-reset" type="button">0m</button>
+              </div>
+
+              <div class="canvas-footer">
+                <span>Interactive Simulation</span>
+                <span>Resets at 00:00</span>
+              </div>
+            </div>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <!-- 01 // The Loop -->
+    <section id="loop" class="section" aria-labelledby="loop-title">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <span class="section-index">01 // THE LOOP</span>
+            <h2 id="loop-title" class="section-title">
+              Simple rules. <em>Zero guilt.</em>
+            </h2>
+          </div>
+          <p class="section-aside">
+            No streaks-to-stress-over or dark patterns. Earn minutes, spend them intentionally, reset at midnight.
+          </p>
+        </div>
+
+        <div class="loop-grid">
+          <article class="loop-card">
+            <span class="loop-num">01 / EARN</span>
+            <h3>Do the real work</h3>
+            <p>Run Timer or Stopwatch focus blocks, hit your daily step goal, log a workout, or stick to your bedtime window.</p>
+          </article>
+
+          <article class="loop-card">
+            <span class="loop-num">02 / BANK</span>
+            <h3>Fill your daily wallet</h3>
+            <p>Each completed habit deposits minutes up to your customizable daily cap. Easier goal edits wait until tomorrow.</p>
+          </article>
+
+          <article class="loop-card">
+            <span class="loop-num">03 / PAUSE</span>
+            <h3>Stop when it hits zero</h3>
+            <p>Minutes tick down while Reels or Shorts are open. At 0, a calm reminder guides you back—with zero internet traffic.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- 02 // Architecture -->
+    <section id="architecture" class="section" aria-labelledby="arch-title">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <span class="section-index">02 // ARCHITECTURE</span>
+            <h2 id="arch-title" class="section-title">
+              Built local-first. <em>Payment-safe too.</em>
+            </h2>
+          </div>
+          <p class="section-aside">
+            Kotlin, Jetpack Compose, Room, DataStore, and Health Connect—without declaring <code>INTERNET</code>.
+          </p>
+        </div>
+
+        <div class="arch-card">
+          <div class="arch-details">
+            <ul class="arch-list">
+              <li class="arch-item">
+                <span class="arch-item-title">Focus Timer &amp; Stopwatch</span>
+                <p>Monotonic <code>elapsedRealtime()</code> foreground service survives screen-off and process death, with Study, Health, and Custom goals.</p>
+              </li>
+              <li class="arch-item">
+                <span class="arch-item-title">Health Connect + Manual Sleep</span>
+                <p>Read-only aggregate steps and overnight sleep blocks (excluding awake stages), plus a once-daily manual fallback.</p>
+              </li>
+              <li class="arch-item">
+                <span class="arch-item-title">Precise &amp; Lite Blocking</span>
+                <p>Choose Precise (Accessibility) or payment-friendly Lite mode (Usage Access, no Accessibility) to avoid Google Pay / banking warnings.</p>
+              </li>
+              <li class="arch-item">
+                <span class="arch-item-title">Zero Network, Zero Telemetry</span>
+                <p>No <code>INTERNET</code> permission, no accounts, no analytics, and no keylogging or message reading.</p>
+              </li>
+            </ul>
+          </div>
+
+          <div class="arch-schematic" aria-hidden="true">
+            <div class="schematic-stack">
+              <div class="schematic-node is-accent">
+                <div class="schematic-node-head">
+                  <span>Habits &amp; Focus</span>
+                  <span>Inputs</span>
+                </div>
+                <p>Timer / Stopwatch · Steps · Sleep · Workout</p>
+              </div>
+              <div class="schematic-connector"></div>
+              <div class="schematic-node">
+                <div class="schematic-node-head">
+                  <span>On-Device Wallet</span>
+                  <span>Room + DataStore</span>
+                </div>
+                <p>Daily cap · Midnight reset · Goal-loosening guard</p>
+              </div>
+              <div class="schematic-connector"></div>
+              <div class="schematic-node">
+                <div class="schematic-node-head">
+                  <span>Precise / Lite Blocker</span>
+                  <span>Instagram &amp; YouTube</span>
+                </div>
+                <p>2s cooldown · Never touches payment or banking apps</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 03 // Install -->
+    <section id="install" class="section" aria-labelledby="install-title">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <span class="section-index">03 // INSTALL</span>
+            <h2 id="install-title" class="section-title">
+              Signed Android APK. <em>Verify &amp; sideload.</em>
+            </h2>
+          </div>
+          <p class="section-aside">
+            Check the SHA-256 checksum before installing. Updates require the same signing certificate.
+          </p>
+        </div>
+
+        <div class="install-card">
+          <div>
+            <dl class="meta-grid" aria-label="Download details">
               <div class="meta-item">
                 <dt class="meta-label">Version</dt>
-                <dd id="meta-version" class="meta-value">Loading...</dd>
+                <dd id="dl-version" class="meta-value">—</dd>
               </div>
               <div class="meta-item">
-                <dt class="meta-label">APK Size</dt>
-                <dd id="meta-size" class="meta-value">Loading...</dd>
+                <dt class="meta-label">Size</dt>
+                <dd id="dl-size" class="meta-value">—</dd>
               </div>
               <div class="meta-item">
-                <dt class="meta-label">Release Date</dt>
-                <dd id="meta-date" class="meta-value">Loading...</dd>
+                <dt class="meta-label">Date</dt>
+                <dd id="dl-date" class="meta-value">—</dd>
               </div>
               <div class="meta-item">
-                <dt class="meta-label">Android</dt>
-                <dd id="meta-android" class="meta-value">Android 10 (API 29)</dd>
+                <dt class="meta-label">Min SDK</dt>
+                <dd class="meta-value">Android 10+</dd>
               </div>
             </dl>
 
             <div class="hero-actions">
-              <a id="download-apk-link" class="btn btn-primary" href="https://github.com/yusufcodes-india/Earnreels/releases" hidden>Download APK</a>
-              <button id="download-apk-disabled" class="btn" type="button" disabled>No release available yet</button>
-              <a class="btn btn-secondary" href="#install">Install Guide</a>
-              <a class="btn btn-secondary" href="https://github.com/yusufcodes-india/Earnreels" target="_blank" rel="noopener noreferrer">GitHub</a>
+              <a id="dl-card-link" class="btn btn-primary" href="https://github.com/yusufcodes-india/Earnreels/releases" hidden>Download APK</a>
+              <button id="dl-card-disabled" class="btn btn-primary" type="button" disabled>No release available yet</button>
+              <a class="btn btn-mono" href="https://github.com/yusufcodes-india/Earnreels/releases" target="_blank" rel="noopener noreferrer">All Releases</a>
             </div>
 
-            <div id="release-unavailable-banner" class="status-banner status-banner-warning" role="status">
-              No release available yet. Check <a href="https://github.com/yusufcodes-india/Earnreels/releases" target="_blank" rel="noopener noreferrer">GitHub Releases</a> or build locally from source.
-            </div>
-          </div>
-
-          <!-- 4 Scroll Story Scenes -->
-          <div id="how-it-works" class="story-heading-wrap">
-            <h2 id="how-title">How it works</h2>
-            <p>Scroll or choose a stage to see how healthy routines fill your daily Reels Wallet.</p>
-          </div>
-
-          <div id="story-steps" class="story-steps">
-            <article class="card story-step is-active" data-scene="focus">
-              <span class="loop-tag">01 · Focus</span>
-              <h3>Uninterrupted Pomodoro blocks</h3>
-              <p>Run 15, 25, 45, or 60-minute focus timers grounded in monotonic elapsed time (<code>+3m</code> to <code>+10m</code>). Canceled sessions award 0 minutes to prevent reward farming.</p>
-              <p class="story-detail">Includes custom Study, Lecture, Lesson, Assignment, and Revision goals inside the Focus screen.</p>
-            </article>
-
-            <article class="card story-step" data-scene="steps">
-              <span class="loop-tag">02 · Steps &amp; Workouts</span>
-              <h3>Move in the real world</h3>
-              <p>Reach your daily step target via read-only Health Connect aggregate queries (<code>+10m</code>) or log a daily workout (<code>+15m</code>) once per day.</p>
-              <p class="story-detail">Deduplicates step counts across connected fitness apps and builds continuous habit streaks.</p>
-            </article>
-
-            <article class="card story-step" data-scene="sleep">
-              <span class="loop-tag loop-tag-sleep">03 · Sleep</span>
-              <h3>Consistent rest window</h3>
-              <p>Fall asleep within 30 minutes of your target bedtime (<code>+5m</code>) and meet your minimum sleep duration (<code>+5m</code>), checked on-device from Health Connect.</p>
-              <p class="story-detail">Merges fragmented overnight wakeups without judging sleep stages, REM cycles, or heart rate.</p>
-            </article>
-
-            <article class="card story-step" data-scene="wallet">
-              <span class="loop-tag">04 · Reels Wallet</span>
-              <h3>Capped intentional scroll</h3>
-              <p>Earned minutes deposit into a capped daily wallet (30m default cap, plus 3-day <code>+10m</code> and 7-day <code>+20m</code> streak bonuses). Unused minutes expire at midnight.</p>
-              <p class="story-detail">At 0 minutes, EarnReels presents a calm pause reminder and offers Pledge-based Commitment Mode in Settings.</p>
-            </article>
-          </div>
-        </div>
-
-        <!-- Sticky / Pinned Visual Stage: 3D Ring + Real Screenshot / Placeholder Mockup -->
-        <aside id="showcase-stage" class="showcase-stage" aria-label="Interactive EarnReels preview">
-          <div class="card hero-visual-panel">
-            <div id="hero-3d-stage" class="hero-stage">
-              <img id="hero-fallback" class="hero-fallback-img" src="/assets/hero-fallback.svg" alt="EarnReels Calm Graphite focus ring" width="220" height="220">
-              <canvas id="hero-canvas" class="hero-canvas" aria-hidden="true" hidden></canvas>
-            </div>
-            <p id="hero-visual-caption" class="visual-caption">Calm Graphite time ring. Runs 100% offline with zero trackers.</p>
-          </div>
-
-          <div class="card phone-stage-card">
-            <div class="story-tabs" role="group" aria-label="Preview stage">
-              <button class="story-tab is-active" type="button" data-scene-tab="focus" aria-pressed="true">Focus</button>
-              <button class="story-tab" type="button" data-scene-tab="steps" aria-pressed="false">Steps</button>
-              <button class="story-tab" type="button" data-scene-tab="sleep" aria-pressed="false">Sleep</button>
-              <button class="story-tab" type="button" data-scene-tab="wallet" aria-pressed="false">Wallet</button>
+            <div id="release-unavailable-banner" class="status-banner" role="status">
+              No release published yet. Check <a href="https://github.com/yusufcodes-india/Earnreels/releases" target="_blank" rel="noopener noreferrer">GitHub Releases</a> or build locally with <code>./gradlew assembleDebug</code>.
             </div>
 
-            <div id="story-phone-frame" class="phone-mockup-shell">
-              <img id="story-phone-img" class="phone-mockup-img" alt="EarnReels Focus timer screen" hidden>
-              <div id="story-phone-placeholder" class="phone-placeholder-inner" role="region" aria-label="App screenshot placeholder">
-                <span id="story-phone-badge" class="placeholder-badge">01 / 04 · Focus</span>
-                <div id="story-phone-title" class="placeholder-title">Uninterrupted Pomodoro blocks</div>
-                <p id="story-phone-note" class="placeholder-note">Real screenshot pending: <code>web/public/screenshots/focus.png</code> (+3m to +10m)</p>
+            <div class="checksum-block">
+              <span class="checksum-label">APK SHA-256 Checksum</span>
+              <div class="checksum-row">
+                <code id="apk-sha256-value" class="code-box">Pending release</code>
+                <button id="copy-apk-sha256" class="btn btn-mono" type="button" data-copy-target="apk-sha256-value" data-copy-label="APK SHA-256" disabled>Copy</button>
               </div>
             </div>
-          </div>
-        </aside>
-      </div>
-    </section>
 
-    <!-- Download & Verification Card -->
-    <section id="download" aria-labelledby="download-title">
-      <h2 id="download-title">Download signed APK</h2>
-      <div class="card">
-        <dl class="meta-grid" aria-label="Download details">
-          <div class="meta-item">
-            <dt class="meta-label">Version</dt>
-            <dd id="dl-version" class="meta-value">Loading...</dd>
-          </div>
-          <div class="meta-item">
-            <dt class="meta-label">File Size</dt>
-            <dd id="dl-size" class="meta-value">Loading...</dd>
-          </div>
-          <div class="meta-item">
-            <dt class="meta-label">Release Date</dt>
-            <dd id="dl-date" class="meta-value">Loading...</dd>
-          </div>
-          <div class="meta-item">
-            <dt class="meta-label">Updates</dt>
-            <dd class="meta-value">Same signing key required</dd>
-          </div>
-        </dl>
+            <div class="checksum-block">
+              <span class="checksum-label">Signing Certificate SHA-256</span>
+              <div class="checksum-row">
+                <code id="cert-sha256-value" class="code-box">Pending release</code>
+                <button id="copy-cert-sha256" class="btn btn-mono" type="button" data-copy-target="cert-sha256-value" data-copy-label="Certificate fingerprint" disabled>Copy</button>
+              </div>
+            </div>
 
-        <div class="hero-actions">
-          <a id="dl-card-link" class="btn btn-primary" href="https://github.com/yusufcodes-india/Earnreels/releases" hidden>Download APK</a>
-          <button id="dl-card-disabled" class="btn" type="button" disabled>No release available yet</button>
-          <a class="btn btn-secondary" href="https://github.com/yusufcodes-india/Earnreels/releases" target="_blank" rel="noopener noreferrer">All GitHub Releases</a>
-        </div>
+            <p id="copy-status" class="copy-status" aria-live="polite"></p>
+            <code id="verify-command-example" class="code-box code-box-block">sha256sum EarnReels-v&lt;version&gt;.apk</code>
 
-        <div class="checksum-block">
-          <span class="checksum-label">APK SHA-256 Checksum</span>
-          <div class="checksum-row">
-            <code id="apk-sha256-value" class="code-box">Loading...</code>
-            <button id="copy-apk-sha256" class="btn btn-secondary" type="button" data-copy-target="apk-sha256-value" data-copy-label="APK SHA-256" disabled>Copy SHA-256</button>
+            <div id="rollback-box" class="status-banner" hidden>
+              Previous release: <a id="rollback-link" href="https://github.com/yusufcodes-india/Earnreels/releases">Download</a>
+              <span id="rollback-meta"></span>
+            </div>
+          </div>
+
+          <div>
+            <ol class="install-steps">
+              <li><strong>Install the APK:</strong> Download on Android 10+ and allow installs from your browser or Files app.</li>
+              <li><strong>Choose your blocking mode:</strong> Use <strong>Lite mode</strong> (Usage Access + Display over apps) for zero banking-app warnings, or <strong>Precise mode</strong> (Accessibility; on Android 13+, tap <em>Allow restricted settings</em> in App Info).</li>
+              <li><strong>Connect Health Connect (optional):</strong> Grant read-only Steps &amp; Sleep in Settings, or use manual sleep entry.</li>
+            </ol>
+
+            <div class="install-note">
+              <strong>Privacy &amp; Source:</strong> Zero telemetry, zero cookies, zero cloud accounts. <a class="accent-link" href="./privacy.html">Read Privacy Policy</a>.
+            </div>
           </div>
         </div>
-
-        <div class="checksum-block">
-          <span class="checksum-label">Release Signing Certificate SHA-256 Fingerprint</span>
-          <div class="checksum-row">
-            <code id="cert-sha256-value" class="code-box">Loading...</code>
-            <button id="copy-cert-sha256" class="btn btn-secondary" type="button" data-copy-target="cert-sha256-value" data-copy-label="Certificate fingerprint" disabled>Copy Fingerprint</button>
-          </div>
-        </div>
-
-        <p id="copy-status" class="copy-status" aria-live="polite"></p>
-        <p>Verify the download before installing:</p>
-        <pre class="command-box"><code id="verify-command-example">sha256sum EarnReels-v&lt;version&gt;.apk</code></pre>
-
-        <div id="rollback-box" class="rollback-box" hidden>
-          <p><strong>Previous release (rollback):</strong> <a id="rollback-link" href="https://github.com/yusufcodes-india/Earnreels/releases">Download previous release</a></p>
-          <p id="rollback-meta"></p>
-        </div>
-      </div>
-    </section>
-
-    <!-- Install Guide -->
-    <section id="install" aria-labelledby="install-title">
-      <h2 id="install-title">Install &amp; setup guide</h2>
-      <div class="card">
-        <h3>Step 1: Allow browser installs &amp; install APK</h3>
-        <ol class="step-list">
-          <li>Download the signed APK on your Android phone (Android 10 / API 29 or higher).</li>
-          <li>Open the downloaded file from your browser Downloads or Files app.</li>
-          <li>If prompted, tap <strong>Settings</strong>, enable <strong>Allow from this source</strong> for your browser/Files app, and confirm <strong>Install</strong>.</li>
-        </ol>
-      </div>
-
-      <div class="card callout">
-        <h3 class="callout-title">Step 2: Enable Accessibility for sideloaded APKs (Android 13+)</h3>
-        <p>Android locks Accessibility Services for sideloaded APKs by default until you allow restricted settings once:</p>
-        <ol class="step-list">
-          <li>Open Android <strong>Settings</strong> &rarr; <strong>Apps</strong> &rarr; <strong>EarnReels</strong>.</li>
-          <li>Tap the <strong>three-dot menu</strong> in the top-right corner and select <strong>Allow restricted settings</strong>.</li>
-          <li>Return to EarnReels &rarr; <strong>Settings</strong> &rarr; <strong>Accessibility Permission</strong>, review the disclosure, and tap <strong>Continue to Settings</strong> to enable EarnReels.</li>
-        </ol>
-      </div>
-
-      <div class="card callout-sleep">
-        <h3 class="callout-title">Step 3: Health Connect (Steps &amp; Sleep read-only)</h3>
-        <ol class="step-list">
-          <li>Open EarnReels &rarr; <strong>Settings</strong> &rarr; <strong>Health Connect Status</strong> (on Android 10–13, install Google's Health Connect app if needed; Android 14+ includes it in system Settings).</li>
-          <li>Grant <strong>read-only access</strong> to <strong>Steps</strong> and <strong>Sleep</strong> only.</li>
-        </ol>
-      </div>
-    </section>
-
-    <!-- Permissions -->
-    <section id="permissions" aria-labelledby="permissions-title">
-      <h2 id="permissions-title">Permissions explained</h2>
-      <div class="card">
-        <div class="permission-row">
-          <div class="permission-name">Accessibility Service (<code>BIND_ACCESSIBILITY_SERVICE</code>)</div>
-          <p class="permission-desc">Restricted to Instagram and YouTube packages to detect when Reels or Shorts are on screen, decrement earned minutes, and present the calm pause screen at zero balance.</p>
-        </div>
-        <div class="permission-row">
-          <div class="permission-name">Health Connect (<code>READ_STEPS</code>, <code>READ_SLEEP</code>)</div>
-          <p class="permission-desc">Reads daily step aggregates and previous-night sleep duration/bedtime on-device to unlock habit rewards.</p>
-        </div>
-        <div class="permission-row">
-          <div class="permission-name">Foreground Service &amp; Notifications (<code>FOREGROUND_SERVICE_SPECIAL_USE</code>, <code>POST_NOTIFICATIONS</code>)</div>
-          <p class="permission-desc">Keeps your Pomodoro focus timer running accurately with the screen locked and displays the timer notification.</p>
-        </div>
-        <div class="permission-row">
-          <div class="permission-name">Boot Completed (<code>RECEIVE_BOOT_COMPLETED</code>)</div>
-          <p class="permission-desc">Restores the midnight allowance reset schedule after restarting your phone.</p>
-        </div>
-      </div>
-
-      <div class="card">
-        <h3>What EarnReels does NOT access</h3>
-        <ul class="plain-list">
-          <li><strong>No Internet permission:</strong> <code>android.permission.INTERNET</code> is not declared. Zero network traffic leaves your phone.</li>
-          <li><strong>No personal content or keylogging:</strong> Never reads messages, passwords, keystrokes, contacts, or photos.</li>
-          <li><strong>No health write permissions or extra metrics:</strong> Never writes Health Connect data or reads heart rate, calories, or sleep stages.</li>
-          <li><strong>No trackers, accounts, or ads:</strong> Zero analytics SDKs, ad networks, or cloud accounts.</li>
-        </ul>
-      </div>
-    </section>
-
-    <!-- Privacy & Honest Limitations -->
-    <section id="privacy" aria-labelledby="privacy-title">
-      <h2 id="privacy-title">Privacy &amp; honest limitations</h2>
-      <div class="card">
-        <h3>100% on-device privacy</h3>
-        <p>All focus logs, Health Connect checks, and Commitment Mode pledges stay locally on your phone with cloud backup disabled. You can wipe all stored data anytime via <strong>Settings &rarr; Reset All Data</strong>. This site collects zero visitor data and sets no cookies.</p>
-        <div class="inline-actions">
-          <a class="btn btn-secondary" href="./privacy.html">Read Full Privacy Policy</a>
-          <a class="btn btn-secondary" href="https://github.com/yusufcodes-india/Earnreels" target="_blank" rel="noopener noreferrer">Inspect Source on GitHub</a>
-        </div>
-      </div>
-
-      <div class="card callout-warning">
-        <h3 class="callout-title">Honest limitations</h3>
-        <ul class="plain-list">
-          <li><strong>Best-effort blocking:</strong> Surface detection depends on Instagram and YouTube app layouts, which can change on app updates (Strict Mode blocks the full app as a fallback; browser playback is not intercepted).</li>
-          <li><strong>Commitment Mode is not uninstall protection:</strong> It adds a reflection pledge inside EarnReels, and does not prevent uninstalling the app through Android Settings.</li>
-          <li><strong>No health or medical claims:</strong> Steps and sleep data act purely as habit triggers for Reels time, never as medical or health advice.</li>
-          <li><strong>Updates require the same signing key:</strong> Installing an APK signed with a different certificate fails unless you uninstall the existing build first.</li>
-        </ul>
       </div>
     </section>
   </main>
 
   <footer class="site-footer">
     <div class="container footer-inner">
-      <p>EarnReels by Yusuf Tarwala. 100% offline Android app.</p>
+      <span>EarnReels by Yusuf Tarwala · 100% offline Android app</span>
       <div class="footer-links">
-        <a href="./privacy.html">Privacy Policy</a>
+        <a href="./privacy.html">Privacy</a>
         <a href="https://github.com/yusufcodes-india/Earnreels" target="_blank" rel="noopener noreferrer">GitHub</a>
         <a href="https://github.com/yusufcodes-india/Earnreels/releases" target="_blank" rel="noopener noreferrer">Releases</a>
       </div>
