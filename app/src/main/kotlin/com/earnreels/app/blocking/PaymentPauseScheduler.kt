@@ -17,6 +17,7 @@ import com.earnreels.app.MainActivity
 import com.earnreels.app.data.preferences.UserPreferences
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.ZoneId
@@ -52,6 +53,8 @@ object PaymentPauseScheduler {
             val prefs = UserPreferences(appContext)
             prefs.setBlockingEnabled(false)
             prefs.setPaymentPauseUntilMillis(untilMillis)
+            val updated = prefs.appSettingsFlow.first()
+            LiteBlockerService.syncState(appContext, updated)
         }
 
         showPausedNotification(appContext, durationMinutes, untilMillis)
@@ -72,6 +75,8 @@ object PaymentPauseScheduler {
             val prefs = UserPreferences(appContext)
             prefs.setBlockingEnabled(true)
             prefs.setPaymentPauseUntilMillis(null)
+            val updated = prefs.appSettingsFlow.first()
+            LiteBlockerService.syncState(appContext, updated)
         }
 
         val manager = appContext.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager

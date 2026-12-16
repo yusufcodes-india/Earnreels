@@ -47,6 +47,12 @@ class LiteBlockerService : Service() {
     @Volatile
     private var isScreenOn: Boolean = true
 
+    @Volatile
+    private var lastKnownForegroundPackage: String? = null
+
+    @Volatile
+    private var lastEventQueryTimeMs: Long = 0L
+
     private val screenReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
             when (intent?.action) {
@@ -56,6 +62,8 @@ class LiteBlockerService : Service() {
                 }
                 Intent.ACTION_SCREEN_OFF -> {
                     isScreenOn = false
+                    lastKnownForegroundPackage = null
+                    lastEventQueryTimeMs = 0L
                     stopPolling()
                 }
             }
@@ -138,16 +146,39 @@ class LiteBlockerService : Service() {
         val usageStatsManager = getSystemService(Context.USAGE_STATS_SERVICE) as? UsageStatsManager
             ?: return null
         val end = System.currentTimeMillis()
-        val start = end - 60_000L
-        val usageEvents = usageStatsManager.queryEvents(start, end) ?: return null
-        val event = UsageEvents.Event()
-        val collected = mutableListOf<Pair<String, Int>>()
-        while (usageEvents.hasNextEvent()) {
-            usageEvents.getNextEvent(event)
-            val pkg = event.packageName ?: continue
-            collected.add(pkg to event.eventType)
+        val start = if (lastEventQueryTimeMs > 0L && lastKnownForegroundPackage != null) {
+            minOf(end - 5_000L, lastEventQueryTimeMs - 2_000L)
+        } else {
+            end - INITIAL_LOOKBACK_MS
         }
-        return LiteUsageDetector.resolveForegroundPackageFromEvents(collected)
+        val usageEvents = usageStatsManager.queryEvents(start, end)
+        val collected = mutableListOf<Pair<String, Int>>()
+        if (usageEvents != null) {
+            val event = UsageEvents.Event()
+            while (usageEvents.hasNextEvent()) {
+                usageEvents.getNextEvent(event)
+                val pkg = event.packageName ?: continue
+                collected.add(pkg to event.eventType)
+            }
+        }
+        lastEventQueryTimeMs = end
+        var resolved = LiteUsageDetector.resolveForegroundPackageFromEvents(
+            events = collected,
+            previousPackage = lastKnownForegroundPackage
+        )
+        if (resolved == null) {
+            val stats = usageStatsManager.queryUsageStats(
+                UsageStatsManager.INTERVAL_DAILY,
+                end - STATS_FALLBACK_MS,
+                end
+            )
+            resolved = stats
+                ?.filter { !it.packageName.isNullOrBlank() && it.lastTimeUsed > 0L }
+                ?.maxByOrNull { it.lastTimeUsed }
+                ?.packageName
+        }
+        lastKnownForegroundPackage = resolved
+        return resolved
     }
 
     private fun launchBlocker() {
@@ -210,7 +241,9 @@ class LiteBlockerService : Service() {
     companion object {
         private const val CHANNEL_ID = "earnreels_lite_blocker"
         private const val NOTIFICATION_ID = 1003
-        const val POLL_INTERVAL_MS = 3_000L
+        const val POLL_INTERVAL_MS = 2_000L
+        private const val INITIAL_LOOKBACK_MS = 900_000L
+        private const val STATS_FALLBACK_MS = 3_600_000L
         const val ACTION_START = "com.earnreels.app.action.START_LITE_BLOCKER"
         const val ACTION_STOP = "com.earnreels.app.action.STOP_LITE_BLOCKER"
 

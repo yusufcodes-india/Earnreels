@@ -16,13 +16,18 @@ object LiteUsageDetector {
             (packageName == YOUTUBE_PACKAGE && meterYouTube)
     }
 
-    fun resolveForegroundPackageFromEvents(events: List<Pair<String, Int>>): String? {
+    fun resolveForegroundPackageFromEvents(
+        events: List<Pair<String, Int>>,
+        previousPackage: String? = null
+    ): String? {
         var latestResumed: String? = null
+        @Suppress("DEPRECATION")
+        val moveToForeground = UsageEvents.Event.MOVE_TO_FOREGROUND
         for ((pkg, eventType) in events) {
-            if (eventType == UsageEvents.Event.ACTIVITY_RESUMED && pkg.isNotBlank()) {
+            if ((eventType == UsageEvents.Event.ACTIVITY_RESUMED || eventType == moveToForeground) && pkg.isNotBlank()) {
                 latestResumed = pkg
             }
         }
-        return latestResumed
+        return latestResumed ?: previousPackage
     }
 }

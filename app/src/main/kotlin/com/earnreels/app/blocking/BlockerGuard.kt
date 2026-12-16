@@ -31,6 +31,6 @@ class BlockerGuard(
 
     companion object {
         const val DEFAULT_COOLDOWN_MS = 2000L
-        const val DEFAULT_MAX_NODE_DEPTH = 25
+        const val DEFAULT_MAX_NODE_DEPTH = 45
     }
 }
