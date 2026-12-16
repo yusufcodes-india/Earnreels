@@ -1,6 +1,7 @@
 package com.earnreels.app.features.today
 
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -10,21 +11,33 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.DirectionsRun
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Bedtime
+import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.HourglassEmpty
+import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -43,13 +56,18 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.earnreels.app.blocking.LitePermissionHelper
 import com.earnreels.app.blocking.PaymentPauseScheduler
 import com.earnreels.app.config.ExternalIntentHelper
+import com.earnreels.app.data.preferences.GoalReminderConfig
 import com.earnreels.app.data.preferences.SleepSyncMetadata
 import com.earnreels.app.data.preferences.SleepSyncState
 import com.earnreels.app.domain.model.AppSettings
 import com.earnreels.app.domain.model.BlockingMode
 import com.earnreels.app.domain.model.DailyHabitSummary
 import com.earnreels.app.domain.model.ReelsAllowance
+import com.earnreels.app.domain.model.StudyGoal
+import com.earnreels.app.domain.model.StudyGoalCategory
 import com.earnreels.app.health.HealthConnectManager
+import com.earnreels.app.ui.theme.BorderSubtle
+import com.earnreels.app.ui.theme.CardSurface
 import com.earnreels.app.ui.components.BottomNavBar
 import com.earnreels.app.ui.components.CompactHealthStatusLine
 import com.earnreels.app.ui.components.HabitCard
@@ -85,12 +103,18 @@ fun TodayScreen(
     onStartFocus: () -> Unit,
     onOpenSettings: () -> Unit,
     onSelectTab: (NavTab) -> Unit,
+    onAddGoal: () -> Unit = {},
+    onFocusGoal: (StudyGoal) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
     val allowance by viewModel.allowance.collectAsStateWithLifecycle()
     val summary by viewModel.summary.collectAsStateWithLifecycle()
     val settings by viewModel.settings.collectAsStateWithLifecycle()
+    val studyGoals by viewModel.studyGoals.collectAsStateWithLifecycle()
+    val goalReminders by viewModel.goalReminders.collectAsStateWithLifecycle()
+    val googleTasksState by viewModel.googleTasksState.collectAsStateWithLifecycle()
+    val isSyncingGoogleTasks by viewModel.isSyncingGoogleTasks.collectAsStateWithLifecycle()
     val completedFocus by viewModel.completedFocusMinutes.collectAsStateWithLifecycle()
     val sleepSyncMetadata by viewModel.sleepSyncMetadata.collectAsStateWithLifecycle()
     val stepsHealthState by viewModel.stepsHealthState.collectAsStateWithLifecycle()
@@ -125,6 +149,11 @@ fun TodayScreen(
         allowance = allowance,
         summary = summary,
         settings = settings,
+        studyGoals = studyGoals,
+        goalReminders = goalReminders,
+        googleTasksConnected = googleTasksState.isConnected,
+        isSyncingGoogleTasks = isSyncingGoogleTasks,
+        onSyncGoogleTasks = { viewModel.syncGoogleTasks() },
         completedFocusMinutes = completedFocus,
         sleepSyncMetadata = sleepSyncMetadata,
         stepsHealthState = stepsHealthState,
@@ -151,6 +180,8 @@ fun TodayScreen(
             showManualSleepDialog = true
         },
         onStartFocus = onStartFocus,
+        onAddGoal = onAddGoal,
+        onFocusGoal = onFocusGoal,
         onOpenSettings = onOpenSettings,
         onSelectTab = onSelectTab,
         modifier = modifier
@@ -249,6 +280,13 @@ fun TodayDashboardContent(
     onStartFocus: () -> Unit,
     onOpenSettings: () -> Unit,
     onSelectTab: (NavTab) -> Unit,
+    studyGoals: List<StudyGoal> = emptyList(),
+    goalReminders: Map<Long, GoalReminderConfig> = emptyMap(),
+    googleTasksConnected: Boolean = false,
+    isSyncingGoogleTasks: Boolean = false,
+    onSyncGoogleTasks: () -> Unit = {},
+    onAddGoal: () -> Unit = {},
+    onFocusGoal: (StudyGoal) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     Scaffold(
@@ -439,7 +477,20 @@ fun TodayDashboardContent(
 
             Spacer(modifier = Modifier.height(Spacing.lg))
 
-            // 5. Today's Reward Card: Next Achievable Action
+            // 5. Today's Goals Section
+            TodayGoalsSection(
+                goals = studyGoals,
+                goalReminders = goalReminders,
+                googleTasksConnected = googleTasksConnected,
+                isSyncingGoogleTasks = isSyncingGoogleTasks,
+                onSyncGoogleTasks = onSyncGoogleTasks,
+                onAddGoal = onAddGoal,
+                onFocusGoal = onFocusGoal
+            )
+
+            Spacer(modifier = Modifier.height(Spacing.lg))
+
+            // 6. Today's Reward Card: Next Achievable Action
             RewardCard(
                 rewardTitle = "Today's reward",
                 rewardDescription = if (allowance.canEarnMore) "Complete a 25-minute focus session" else "Daily cap reached (30 min)",
@@ -447,6 +498,186 @@ fun TodayDashboardContent(
             )
 
             Spacer(modifier = Modifier.height(Spacing.xl))
+        }
+    }
+}
+
+@Composable
+private fun TodayGoalsSection(
+    goals: List<StudyGoal>,
+    goalReminders: Map<Long, GoalReminderConfig> = emptyMap(),
+    googleTasksConnected: Boolean = false,
+    isSyncingGoogleTasks: Boolean = false,
+    onSyncGoogleTasks: () -> Unit = {},
+    onAddGoal: () -> Unit,
+    onFocusGoal: (StudyGoal) -> Unit
+) {
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(Spacing.sm)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = "Today's Goals",
+                style = MaterialTheme.typography.titleMedium,
+                color = PrimaryText
+            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (googleTasksConnected) {
+                    TextButton(
+                        onClick = onSyncGoogleTasks,
+                        enabled = !isSyncingGoogleTasks,
+                        modifier = Modifier.defaultMinSize(minHeight = 48.dp)
+                    ) {
+                        Text(if (isSyncingGoogleTasks) "Syncing..." else "Sync Tasks")
+                    }
+                }
+                TextButton(
+                    onClick = onAddGoal,
+                    modifier = Modifier.defaultMinSize(minHeight = 48.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Add,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text("Add goal")
+                }
+            }
+        }
+
+        if (goals.isEmpty()) {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(containerColor = CardSurface),
+                border = BorderStroke(1.dp, BorderSubtle),
+                shape = RoundedCornerShape(16.dp)
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = Spacing.md, vertical = Spacing.md),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "No goals for today yet",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = SecondaryText
+                    )
+                    TextButton(
+                        onClick = onAddGoal,
+                        modifier = Modifier.defaultMinSize(minHeight = 48.dp)
+                    ) {
+                        Text("Create")
+                    }
+                }
+            }
+        } else {
+            goals.forEach { goal ->
+                val isDone = goal.isCompleted
+                val progress = if (goal.targetMinutes > 0) {
+                    (goal.completedMinutes.toFloat() / goal.targetMinutes.toFloat()).coerceIn(0f, 1f)
+                } else 0f
+                val accent = when {
+                    isDone -> SuccessAccent
+                    goal.category == StudyGoalCategory.HEALTH -> SleepAccent
+                    else -> ProgressAccent
+                }
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(containerColor = CardSurface),
+                    border = BorderStroke(1.dp, BorderSubtle),
+                    shape = RoundedCornerShape(16.dp)
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = Spacing.md, vertical = Spacing.sm),
+                        verticalArrangement = Arrangement.spacedBy(Spacing.xs)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = goal.title,
+                                    style = MaterialTheme.typography.titleSmall,
+                                    color = PrimaryText,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Row(
+                                    horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Surface(
+                                        color = accent.copy(alpha = 0.14f),
+                                        shape = RoundedCornerShape(6.dp)
+                                    ) {
+                                        Text(
+                                            text = goal.categoryLabel,
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = accent,
+                                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                        )
+                                    }
+                                    Text(
+                                        text = if (isDone) "Completed" else "${goal.completedMinutes} / ${goal.targetMinutes} min",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = if (isDone) SuccessAccent else SecondaryText
+                                    )
+                                    val reminder = goalReminders[goal.id]
+                                    if (reminder != null && reminder.enabled && !isDone) {
+                                        Text(
+                                            text = "· ${AppSettings.formatTime(reminder.hour, reminder.minute)}",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = SecondaryText
+                                        )
+                                    }
+                                }
+                            }
+                            if (isDone) {
+                                Icon(
+                                    imageVector = Icons.Rounded.CheckCircle,
+                                    contentDescription = "Goal completed",
+                                    tint = SuccessAccent,
+                                    modifier = Modifier.padding(end = 12.dp)
+                                )
+                            } else {
+                                TextButton(
+                                    onClick = { onFocusGoal(goal) },
+                                    modifier = Modifier.defaultMinSize(minHeight = 48.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.PlayArrow,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(2.dp))
+                                    Text("Focus")
+                                }
+                            }
+                        }
+                        LinearProgressIndicator(
+                            progress = { progress },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(4.dp),
+                            color = accent,
+                            trackColor = BorderSubtle,
+                            strokeCap = StrokeCap.Round
+                        )
+                    }
+                }
+            }
         }
     }
 }

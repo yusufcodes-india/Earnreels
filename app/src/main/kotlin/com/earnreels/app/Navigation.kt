@@ -90,7 +90,7 @@ fun MainNavigation(initialKey: NavKey = TodayNavKey) {
         val db = EarnReelsDatabase.getInstance(context)
         val prefs = UserPreferences(context)
         val goalRepo = com.earnreels.app.data.repository.StudyGoalRepository(db.studyGoalDao())
-        com.earnreels.app.features.goals.AddGoalViewModel(goalRepo, prefs, TodayProvider.shared)
+        com.earnreels.app.features.goals.AddGoalViewModel(goalRepo, prefs, TodayProvider.shared, context.applicationContext)
     }
     val focusViewModel = remember(context) {
         val db = EarnReelsDatabase.getInstance(context)
@@ -126,6 +126,11 @@ fun MainNavigation(initialKey: NavKey = TodayNavKey) {
                 TodayScreen(
                     viewModel = todayViewModel,
                     onStartFocus = { backStack.add(FocusNavKey) },
+                    onAddGoal = { backStack.add(GoalsAddNavKey) },
+                    onFocusGoal = { goal ->
+                        focusViewModel.setLinkedGoal(goal.id, goal.title)
+                        backStack.add(FocusNavKey)
+                    },
                     onOpenSettings = { backStack.add(SettingsNavKey) },
                     onSelectTab = { tab ->
                         when (tab) {
