@@ -1,9 +1,12 @@
 package com.earnreels.app.config
 
 import android.content.ActivityNotFoundException
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.widget.Toast
 import androidx.core.content.pm.PackageInfoCompat
 import androidx.core.net.toUri
 
@@ -49,6 +52,64 @@ object ExternalIntentHelper {
         } catch (_: SecurityException) {
             false
         }
+    }
+
+    private const val GOOGLE_TASKS_PACKAGE = "com.google.android.apps.tasks"
+    private const val GOOGLE_TASKS_WEB_URL = "https://tasks.google.com"
+
+    fun openGoogleTasks(
+        context: Context,
+        taskTitle: String = "",
+        targetMinutes: Int? = null
+    ): Boolean {
+        val trimmed = taskTitle.trim()
+        val formatted = when {
+            trimmed.isEmpty() -> ""
+            targetMinutes != null && targetMinutes > 0 -> "$trimmed ($targetMinutes min)"
+            else -> trimmed
+        }
+        if (formatted.isNotEmpty()) {
+            val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+            clipboard?.setPrimaryClip(ClipData.newPlainText("EarnReels Goal", formatted))
+        }
+
+        if (formatted.isNotEmpty()) {
+            val sendIntent = Intent(Intent.ACTION_SEND).apply {
+                type = "text/plain"
+                putExtra(Intent.EXTRA_TEXT, formatted)
+                setPackage(GOOGLE_TASKS_PACKAGE)
+            }
+            val launchedSend = runCatching {
+                context.startActivity(sendIntent)
+                true
+            }.getOrDefault(false)
+            if (launchedSend) return true
+        }
+
+        val launchIntent = context.packageManager.getLaunchIntentForPackage(GOOGLE_TASKS_PACKAGE)
+        if (launchIntent != null) {
+            if (formatted.isNotEmpty()) {
+                Toast.makeText(
+                    context,
+                    "Goal copied — paste in Google Tasks to set reminder",
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
+            val launched = runCatching {
+                context.startActivity(launchIntent)
+                true
+            }.getOrDefault(false)
+            if (launched) return true
+        }
+
+        if (formatted.isNotEmpty()) {
+            Toast.makeText(
+                context,
+                "Goal copied — opening Google Tasks in browser",
+                Toast.LENGTH_SHORT
+            ).show()
+        }
+        return openExternalUrl(context, GOOGLE_TASKS_WEB_URL)
     }
 
     fun getAppVersionInfo(context: Context): AppVersionInfo {

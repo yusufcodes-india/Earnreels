@@ -6,7 +6,6 @@ import androidx.lifecycle.viewModelScope
 import com.earnreels.app.core.time.TodayProvider
 import com.earnreels.app.data.preferences.GoalReminderConfig
 import com.earnreels.app.data.preferences.UserPreferences
-import com.earnreels.app.data.remote.GoogleTasksSyncManager
 import com.earnreels.app.data.repository.StudyGoalRepository
 import com.earnreels.app.domain.model.FocusSession
 import com.earnreels.app.domain.model.StudyGoalCategory
@@ -165,15 +164,6 @@ class AddGoalViewModel(
                 )
                 appContext?.let { ctx ->
                     GoalReminderScheduler.schedule(ctx, goalId, trimmedTitle, remHour, remMinute)
-                }
-            }
-            if (preferences != null) {
-                launch {
-                    GoogleTasksSyncManager(preferences, repository).pushGoalCreated(
-                        goalId = goalId,
-                        title = trimmedTitle,
-                        targetMinutes = mins
-                    )
                 }
             }
             resetForm()

@@ -113,8 +113,6 @@ fun TodayScreen(
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val studyGoals by viewModel.studyGoals.collectAsStateWithLifecycle()
     val goalReminders by viewModel.goalReminders.collectAsStateWithLifecycle()
-    val googleTasksState by viewModel.googleTasksState.collectAsStateWithLifecycle()
-    val isSyncingGoogleTasks by viewModel.isSyncingGoogleTasks.collectAsStateWithLifecycle()
     val completedFocus by viewModel.completedFocusMinutes.collectAsStateWithLifecycle()
     val sleepSyncMetadata by viewModel.sleepSyncMetadata.collectAsStateWithLifecycle()
     val stepsHealthState by viewModel.stepsHealthState.collectAsStateWithLifecycle()
@@ -151,9 +149,13 @@ fun TodayScreen(
         settings = settings,
         studyGoals = studyGoals,
         goalReminders = goalReminders,
-        googleTasksConnected = googleTasksState.isConnected,
-        isSyncingGoogleTasks = isSyncingGoogleTasks,
-        onSyncGoogleTasks = { viewModel.syncGoogleTasks() },
+        onOpenGoogleTasks = { goal ->
+            ExternalIntentHelper.openGoogleTasks(
+                context = context,
+                taskTitle = goal?.title.orEmpty(),
+                targetMinutes = goal?.targetMinutes
+            )
+        },
         completedFocusMinutes = completedFocus,
         sleepSyncMetadata = sleepSyncMetadata,
         stepsHealthState = stepsHealthState,
@@ -282,9 +284,7 @@ fun TodayDashboardContent(
     onSelectTab: (NavTab) -> Unit,
     studyGoals: List<StudyGoal> = emptyList(),
     goalReminders: Map<Long, GoalReminderConfig> = emptyMap(),
-    googleTasksConnected: Boolean = false,
-    isSyncingGoogleTasks: Boolean = false,
-    onSyncGoogleTasks: () -> Unit = {},
+    onOpenGoogleTasks: (StudyGoal?) -> Unit = {},
     onAddGoal: () -> Unit = {},
     onFocusGoal: (StudyGoal) -> Unit = {},
     modifier: Modifier = Modifier
@@ -481,9 +481,7 @@ fun TodayDashboardContent(
             TodayGoalsSection(
                 goals = studyGoals,
                 goalReminders = goalReminders,
-                googleTasksConnected = googleTasksConnected,
-                isSyncingGoogleTasks = isSyncingGoogleTasks,
-                onSyncGoogleTasks = onSyncGoogleTasks,
+                onOpenGoogleTasks = onOpenGoogleTasks,
                 onAddGoal = onAddGoal,
                 onFocusGoal = onFocusGoal
             )
@@ -506,9 +504,7 @@ fun TodayDashboardContent(
 private fun TodayGoalsSection(
     goals: List<StudyGoal>,
     goalReminders: Map<Long, GoalReminderConfig> = emptyMap(),
-    googleTasksConnected: Boolean = false,
-    isSyncingGoogleTasks: Boolean = false,
-    onSyncGoogleTasks: () -> Unit = {},
+    onOpenGoogleTasks: (StudyGoal?) -> Unit = {},
     onAddGoal: () -> Unit,
     onFocusGoal: (StudyGoal) -> Unit
 ) {
@@ -527,14 +523,11 @@ private fun TodayGoalsSection(
                 color = PrimaryText
             )
             Row(verticalAlignment = Alignment.CenterVertically) {
-                if (googleTasksConnected) {
-                    TextButton(
-                        onClick = onSyncGoogleTasks,
-                        enabled = !isSyncingGoogleTasks,
-                        modifier = Modifier.defaultMinSize(minHeight = 48.dp)
-                    ) {
-                        Text(if (isSyncingGoogleTasks) "Syncing..." else "Sync Tasks")
-                    }
+                TextButton(
+                    onClick = { onOpenGoogleTasks(null) },
+                    modifier = Modifier.defaultMinSize(minHeight = 48.dp)
+                ) {
+                    Text("Google Tasks")
                 }
                 TextButton(
                     onClick = onAddGoal,
@@ -652,17 +645,25 @@ private fun TodayGoalsSection(
                                     modifier = Modifier.padding(end = 12.dp)
                                 )
                             } else {
-                                TextButton(
-                                    onClick = { onFocusGoal(goal) },
-                                    modifier = Modifier.defaultMinSize(minHeight = 48.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.PlayArrow,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(18.dp)
-                                    )
-                                    Spacer(modifier = Modifier.width(2.dp))
-                                    Text("Focus")
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    TextButton(
+                                        onClick = { onOpenGoogleTasks(goal) },
+                                        modifier = Modifier.defaultMinSize(minHeight = 48.dp)
+                                    ) {
+                                        Text("Remind")
+                                    }
+                                    TextButton(
+                                        onClick = { onFocusGoal(goal) },
+                                        modifier = Modifier.defaultMinSize(minHeight = 48.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Rounded.PlayArrow,
+                                            contentDescription = null,
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                        Spacer(modifier = Modifier.width(2.dp))
+                                        Text("Focus")
+                                    }
                                 }
                             }
                         }

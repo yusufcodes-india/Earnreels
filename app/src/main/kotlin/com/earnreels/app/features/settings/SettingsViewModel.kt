@@ -7,11 +7,8 @@ import com.earnreels.app.blocking.AccessibilitySecureToggle
 import com.earnreels.app.blocking.LitePermissionHelper
 import com.earnreels.app.data.local.EarnReelsDatabase
 import com.earnreels.app.data.preferences.CommitmentState
-import com.earnreels.app.data.preferences.GoogleTasksSyncState
 import com.earnreels.app.data.preferences.SleepSyncMetadata
 import com.earnreels.app.data.preferences.UserPreferences
-import com.earnreels.app.data.remote.GoogleTasksSyncManager
-import com.earnreels.app.data.repository.StudyGoalRepository
 import com.earnreels.app.domain.model.AppSettings
 import com.earnreels.app.domain.model.BlockingMode
 import com.earnreels.app.health.HealthConnectManager
@@ -39,42 +36,6 @@ class SettingsViewModel(
 
     val sleepSyncMetadata: StateFlow<SleepSyncMetadata> = preferences.sleepSyncMetadataFlow
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), SleepSyncMetadata())
-
-    val googleTasksState: StateFlow<GoogleTasksSyncState> = preferences.googleTasksStateFlow
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), GoogleTasksSyncState())
-
-    private val _isSyncingGoogleTasks = MutableStateFlow(false)
-    val isSyncingGoogleTasks: StateFlow<Boolean> = _isSyncingGoogleTasks.asStateFlow()
-
-    fun startGoogleTasksAuth(context: Context, clientId: String) {
-        viewModelScope.launch {
-            runCatching {
-                val manager = GoogleTasksSyncManager(preferences, StudyGoalRepository(db.studyGoalDao()))
-                val intent = manager.buildAuthIntent(clientId)
-                context.startActivity(intent)
-            }.onFailure { err ->
-                preferences.updateGoogleTasksSyncResult(null, err.message ?: "Unable to open Google sign-in")
-            }
-        }
-    }
-
-    fun syncGoogleTasksNow() {
-        if (_isSyncingGoogleTasks.value) return
-        viewModelScope.launch {
-            _isSyncingGoogleTasks.value = true
-            try {
-                GoogleTasksSyncManager(preferences, StudyGoalRepository(db.studyGoalDao())).syncNow()
-            } finally {
-                _isSyncingGoogleTasks.value = false
-            }
-        }
-    }
-
-    fun disconnectGoogleTasks() {
-        viewModelScope.launch {
-            preferences.clearGoogleTasksAuth()
-        }
-    }
 
     private val _healthConnectStatus = MutableStateFlow(healthConnectManager.checkAvailability())
     val healthConnectStatus: StateFlow<HealthConnectStatus> = _healthConnectStatus.asStateFlow()

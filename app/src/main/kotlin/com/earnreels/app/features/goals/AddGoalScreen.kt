@@ -356,6 +356,22 @@ fun AddGoalScreen(
 
             Spacer(modifier = Modifier.height(Spacing.sm))
 
+            val context = androidx.compose.ui.platform.LocalContext.current
+            OutlinedButton(
+                onClick = {
+                    com.earnreels.app.config.ExternalIntentHelper.openGoogleTasks(
+                        context = context,
+                        taskTitle = title.ifBlank { "EarnReels Goal" },
+                        targetMinutes = targetMinutes
+                    )
+                },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .defaultMinSize(minHeight = 48.dp)
+            ) {
+                Text("Set reminder in Google Tasks")
+            }
+
             PrimaryButton(
                 text = "Save Goal",
                 onClick = { viewModel.save(onGoalAdded) }

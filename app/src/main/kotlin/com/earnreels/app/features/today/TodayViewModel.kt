@@ -6,11 +6,9 @@ import androidx.lifecycle.viewModelScope
 import com.earnreels.app.core.time.TodayProvider
 import com.earnreels.app.data.local.EarnReelsDatabase
 import com.earnreels.app.data.preferences.GoalReminderConfig
-import com.earnreels.app.data.preferences.GoogleTasksSyncState
 import com.earnreels.app.data.preferences.SleepSyncMetadata
 import com.earnreels.app.data.preferences.SleepSyncState
 import com.earnreels.app.data.preferences.UserPreferences
-import com.earnreels.app.data.remote.GoogleTasksSyncManager
 import com.earnreels.app.data.repository.FocusRepository
 import com.earnreels.app.data.repository.RewardsRepository
 import com.earnreels.app.data.repository.SleepRepository
@@ -100,25 +98,6 @@ class TodayViewModel(
 
     val goalReminders: StateFlow<Map<Long, GoalReminderConfig>> = preferences.goalRemindersFlow
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyMap())
-
-    val googleTasksState: StateFlow<GoogleTasksSyncState> = preferences.googleTasksStateFlow
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), GoogleTasksSyncState())
-
-    private val _isSyncingGoogleTasks = MutableStateFlow(false)
-    val isSyncingGoogleTasks: StateFlow<Boolean> = _isSyncingGoogleTasks.asStateFlow()
-
-    fun syncGoogleTasks() {
-        if (_isSyncingGoogleTasks.value) return
-        viewModelScope.launch {
-            _isSyncingGoogleTasks.value = true
-            try {
-                GoogleTasksSyncManager(preferences, studyGoalRepository, todayProvider = todayProvider)
-                    .syncNow()
-            } finally {
-                _isSyncingGoogleTasks.value = false
-            }
-        }
-    }
 
     private val _stepsHealthState = MutableStateFlow<SleepSyncState?>(null)
     val stepsHealthState: StateFlow<SleepSyncState?> = _stepsHealthState.asStateFlow()
