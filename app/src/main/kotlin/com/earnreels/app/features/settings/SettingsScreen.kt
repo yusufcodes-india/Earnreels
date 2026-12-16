@@ -30,6 +30,8 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
@@ -88,6 +90,8 @@ fun SettingsScreen(
     val hasWriteSecureSettings by viewModel.hasWriteSecureSettings.collectAsStateWithLifecycle()
     val isAccessibilityEnabled by viewModel.isAccessibilityServiceEnabled.collectAsStateWithLifecycle()
     val sleepSyncMetadata by viewModel.sleepSyncMetadata.collectAsStateWithLifecycle()
+    val googleTasksState by viewModel.googleTasksState.collectAsStateWithLifecycle()
+    val isSyncingGoogleTasks by viewModel.isSyncingGoogleTasks.collectAsStateWithLifecycle()
 
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         viewModel.checkHealthPermissions()
@@ -526,6 +530,104 @@ fun SettingsScreen(
                             uncheckedBorderColor = BorderSubtle
                         )
                     )
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(Spacing.xl))
+
+        // SECTION: Google Tasks & Reminders
+        SectionTitle("Google Tasks Sync")
+        Spacer(modifier = Modifier.height(Spacing.sm))
+
+        var clientIdInput by remember(googleTasksState.clientId) {
+            mutableStateOf(googleTasksState.clientId)
+        }
+
+        Card(
+            shape = CardShape,
+            colors = CardDefaults.cardColors(containerColor = CardSurface),
+            border = BorderStroke(1.dp, BorderSubtle),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(
+                modifier = Modifier.padding(Spacing.cardPadding),
+                verticalArrangement = Arrangement.spacedBy(Spacing.sm)
+            ) {
+                Text(
+                    text = if (googleTasksState.isConnected) {
+                        "Connected${googleTasksState.accountEmail?.let { " as $it" } ?: ""}"
+                    } else {
+                        "Two-way sync with Google Tasks"
+                    },
+                    style = MaterialTheme.typography.titleSmall,
+                    color = if (googleTasksState.isConnected) LimeAccent else TextMain
+                )
+                Text(
+                    text = "Goals added in EarnReels sync with your default Google Tasks list. Enable Google Tasks API & create an Installed/Android OAuth Client ID in Google Cloud Console.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = TextSecondary
+                )
+
+                OutlinedTextField(
+                    value = clientIdInput,
+                    onValueChange = { clientIdInput = it },
+                    label = { Text("Google OAuth Client ID") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                if (!googleTasksState.lastError.isNullOrBlank()) {
+                    Text(
+                        text = googleTasksState.lastError.orEmpty(),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = ErrorRed
+                    )
+                }
+
+                if (googleTasksState.lastSyncMs != null) {
+                    val syncTime = remember(googleTasksState.lastSyncMs) {
+                        java.text.DateFormat.getTimeInstance(java.text.DateFormat.SHORT)
+                            .format(java.util.Date(googleTasksState.lastSyncMs!!))
+                    }
+                    Text(
+                        text = "Last synced $syncTime",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = TextSecondary
+                    )
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
+                ) {
+                    if (googleTasksState.isConnected) {
+                        OutlinedButton(
+                            onClick = { viewModel.syncGoogleTasksNow() },
+                            enabled = !isSyncingGoogleTasks,
+                            modifier = Modifier
+                                .weight(1f)
+                                .defaultMinSize(minHeight = 48.dp)
+                        ) {
+                            Text(if (isSyncingGoogleTasks) "Syncing..." else "Sync now")
+                        }
+                        TextButton(
+                            onClick = { viewModel.disconnectGoogleTasks() },
+                            modifier = Modifier.defaultMinSize(minHeight = 48.dp)
+                        ) {
+                            Text("Disconnect", color = ErrorRed)
+                        }
+                    } else {
+                        OutlinedButton(
+                            onClick = { viewModel.startGoogleTasksAuth(context, clientIdInput) },
+                            enabled = clientIdInput.isNotBlank(),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .defaultMinSize(minHeight = 48.dp)
+                        ) {
+                            Text("Connect Google Tasks")
+                        }
+                    }
                 }
             }
         }

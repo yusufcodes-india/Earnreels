@@ -26,7 +26,28 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import org.json.JSONObject
 import java.time.LocalDate
+
+data class GoalReminderConfig(
+    val hour: Int,
+    val minute: Int,
+    val enabled: Boolean = true
+)
+
+data class GoogleTasksSyncState(
+    val clientId: String = "",
+    val accessToken: String? = null,
+    val refreshToken: String? = null,
+    val tokenExpiryMs: Long = 0L,
+    val accountEmail: String? = null,
+    val lastSyncMs: Long? = null,
+    val lastError: String? = null,
+    val pendingCodeVerifier: String? = null
+) {
+    val isConnected: Boolean
+        get() = !refreshToken.isNullOrBlank() || !accessToken.isNullOrBlank()
+}
 
 data class CommitmentState(
     val enabled: Boolean = false,
@@ -130,6 +151,18 @@ class UserPreferences private constructor(
         val PENDING_MIN_SLEEP_DATE = stringPreferencesKey("pending_min_sleep_date")
         val PENDING_DAILY_REELS_CAP = intPreferencesKey("pending_daily_reels_cap")
         val PENDING_DAILY_REELS_CAP_DATE = stringPreferencesKey("pending_daily_reels_cap_date")
+
+        // Goal reminders & Google Tasks two-way sync
+        val GOAL_REMINDERS_JSON = stringPreferencesKey("goal_reminders_json")
+        val GOAL_TO_GOOGLE_TASK_JSON = stringPreferencesKey("goal_to_google_task_json")
+        val GOOGLE_TASKS_CLIENT_ID = stringPreferencesKey("google_tasks_client_id")
+        val GOOGLE_TASKS_ACCESS_TOKEN = stringPreferencesKey("google_tasks_access_token")
+        val GOOGLE_TASKS_REFRESH_TOKEN = stringPreferencesKey("google_tasks_refresh_token")
+        val GOOGLE_TASKS_TOKEN_EXPIRY_MS = longPreferencesKey("google_tasks_token_expiry_ms")
+        val GOOGLE_TASKS_ACCOUNT_EMAIL = stringPreferencesKey("google_tasks_account_email")
+        val GOOGLE_TASKS_LAST_SYNC_MS = longPreferencesKey("google_tasks_last_sync_ms")
+        val GOOGLE_TASKS_LAST_ERROR = stringPreferencesKey("google_tasks_last_error")
+        val GOOGLE_TASKS_CODE_VERIFIER = stringPreferencesKey("google_tasks_code_verifier")
     }
 
     val appSettingsFlow: Flow<AppSettings> = combine(
@@ -613,6 +646,173 @@ class UserPreferences private constructor(
             prefs.remove(Keys.ACTIVE_SESSION_DURATION_MIN)
             prefs.remove(Keys.ACTIVE_SESSION_GOAL_ID)
             prefs.remove(Keys.ACTIVE_SESSION_GOAL_TITLE)
+        }
+    }
+
+    val goalRemindersFlow: Flow<Map<Long, GoalReminderConfig>> = dataStore.data.map { prefs ->
+        decodeReminders(prefs[Keys.GOAL_REMINDERS_JSON])
+    }
+
+    suspend fun setGoalReminder(goalId: Long, config: GoalReminderConfig) {
+        dataStore.edit { prefs ->
+            val current = decodeReminders(prefs[Keys.GOAL_REMINDERS_JSON]).toMutableMap()
+            current[goalId] = config
+            prefs[Keys.GOAL_REMINDERS_JSON] = encodeReminders(current)
+        }
+    }
+
+    suspend fun removeGoalReminder(goalId: Long) {
+        dataStore.edit { prefs ->
+            val current = decodeReminders(prefs[Keys.GOAL_REMINDERS_JSON]).toMutableMap()
+            if (current.remove(goalId) != null) {
+                prefs[Keys.GOAL_REMINDERS_JSON] = encodeReminders(current)
+            }
+        }
+    }
+
+    val goalToGoogleTaskMapFlow: Flow<Map<Long, String>> = dataStore.data.map { prefs ->
+        decodeTaskMap(prefs[Keys.GOAL_TO_GOOGLE_TASK_JSON])
+    }
+
+    suspend fun setGoalGoogleTaskMapping(goalId: Long, googleTaskId: String) {
+        dataStore.edit { prefs ->
+            val current = decodeTaskMap(prefs[Keys.GOAL_TO_GOOGLE_TASK_JSON]).toMutableMap()
+            current[goalId] = googleTaskId
+            prefs[Keys.GOAL_TO_GOOGLE_TASK_JSON] = encodeTaskMap(current)
+        }
+    }
+
+    suspend fun removeGoalGoogleTaskMapping(goalId: Long) {
+        dataStore.edit { prefs ->
+            val current = decodeTaskMap(prefs[Keys.GOAL_TO_GOOGLE_TASK_JSON]).toMutableMap()
+            if (current.remove(goalId) != null) {
+                prefs[Keys.GOAL_TO_GOOGLE_TASK_JSON] = encodeTaskMap(current)
+            }
+        }
+    }
+
+    private fun decodeReminders(raw: String?): Map<Long, GoalReminderConfig> {
+        if (raw.isNullOrBlank()) return emptyMap()
+        return runCatching {
+            val obj = JSONObject(raw)
+            val result = mutableMapOf<Long, GoalReminderConfig>()
+            val keys = obj.keys()
+            while (keys.hasNext()) {
+                val k = keys.next()
+                val goalId = k.toLongOrNull() ?: continue
+                val item = obj.optJSONObject(k) ?: continue
+                result[goalId] = GoalReminderConfig(
+                    hour = item.optInt("hour", 19),
+                    minute = item.optInt("minute", 0),
+                    enabled = item.optBoolean("enabled", true)
+                )
+            }
+            result
+        }.getOrDefault(emptyMap())
+    }
+
+    private fun encodeReminders(map: Map<Long, GoalReminderConfig>): String {
+        val obj = JSONObject()
+        for ((goalId, cfg) in map) {
+            obj.put(
+                goalId.toString(),
+                JSONObject().apply {
+                    put("hour", cfg.hour)
+                    put("minute", cfg.minute)
+                    put("enabled", cfg.enabled)
+                }
+            )
+        }
+        return obj.toString()
+    }
+
+    private fun decodeTaskMap(raw: String?): Map<Long, String> {
+        if (raw.isNullOrBlank()) return emptyMap()
+        return runCatching {
+            val obj = JSONObject(raw)
+            val result = mutableMapOf<Long, String>()
+            val keys = obj.keys()
+            while (keys.hasNext()) {
+                val k = keys.next()
+                val goalId = k.toLongOrNull() ?: continue
+                val taskId = obj.optString(k)
+                if (taskId.isNotBlank()) result[goalId] = taskId
+            }
+            result
+        }.getOrDefault(emptyMap())
+    }
+
+    private fun encodeTaskMap(map: Map<Long, String>): String {
+        val obj = JSONObject()
+        for ((goalId, taskId) in map) {
+            obj.put(goalId.toString(), taskId)
+        }
+        return obj.toString()
+    }
+
+    val googleTasksStateFlow: Flow<GoogleTasksSyncState> = dataStore.data.map { prefs ->
+        GoogleTasksSyncState(
+            clientId = prefs[Keys.GOOGLE_TASKS_CLIENT_ID] ?: "",
+            accessToken = prefs[Keys.GOOGLE_TASKS_ACCESS_TOKEN],
+            refreshToken = prefs[Keys.GOOGLE_TASKS_REFRESH_TOKEN],
+            tokenExpiryMs = prefs[Keys.GOOGLE_TASKS_TOKEN_EXPIRY_MS] ?: 0L,
+            accountEmail = prefs[Keys.GOOGLE_TASKS_ACCOUNT_EMAIL],
+            lastSyncMs = prefs[Keys.GOOGLE_TASKS_LAST_SYNC_MS],
+            lastError = prefs[Keys.GOOGLE_TASKS_LAST_ERROR],
+            pendingCodeVerifier = prefs[Keys.GOOGLE_TASKS_CODE_VERIFIER]
+        )
+    }
+
+    suspend fun setGoogleTasksClientId(clientId: String) {
+        dataStore.edit { it[Keys.GOOGLE_TASKS_CLIENT_ID] = clientId.trim() }
+    }
+
+    suspend fun saveGoogleTasksCodeVerifier(verifier: String) {
+        dataStore.edit { it[Keys.GOOGLE_TASKS_CODE_VERIFIER] = verifier }
+    }
+
+    suspend fun saveGoogleTasksTokens(
+        accessToken: String,
+        refreshToken: String?,
+        expiresAtMs: Long,
+        accountEmail: String? = null
+    ) {
+        dataStore.edit { prefs ->
+            prefs[Keys.GOOGLE_TASKS_ACCESS_TOKEN] = accessToken
+            if (!refreshToken.isNullOrBlank()) {
+                prefs[Keys.GOOGLE_TASKS_REFRESH_TOKEN] = refreshToken
+            }
+            prefs[Keys.GOOGLE_TASKS_TOKEN_EXPIRY_MS] = expiresAtMs
+            if (!accountEmail.isNullOrBlank()) {
+                prefs[Keys.GOOGLE_TASKS_ACCOUNT_EMAIL] = accountEmail
+            }
+            prefs.remove(Keys.GOOGLE_TASKS_CODE_VERIFIER)
+            prefs.remove(Keys.GOOGLE_TASKS_LAST_ERROR)
+        }
+    }
+
+    suspend fun updateGoogleTasksSyncResult(lastSyncMs: Long?, error: String?) {
+        dataStore.edit { prefs ->
+            if (lastSyncMs != null) {
+                prefs[Keys.GOOGLE_TASKS_LAST_SYNC_MS] = lastSyncMs
+            }
+            if (error.isNullOrBlank()) {
+                prefs.remove(Keys.GOOGLE_TASKS_LAST_ERROR)
+            } else {
+                prefs[Keys.GOOGLE_TASKS_LAST_ERROR] = error
+            }
+        }
+    }
+
+    suspend fun clearGoogleTasksAuth() {
+        dataStore.edit { prefs ->
+            prefs.remove(Keys.GOOGLE_TASKS_ACCESS_TOKEN)
+            prefs.remove(Keys.GOOGLE_TASKS_REFRESH_TOKEN)
+            prefs.remove(Keys.GOOGLE_TASKS_TOKEN_EXPIRY_MS)
+            prefs.remove(Keys.GOOGLE_TASKS_ACCOUNT_EMAIL)
+            prefs.remove(Keys.GOOGLE_TASKS_LAST_SYNC_MS)
+            prefs.remove(Keys.GOOGLE_TASKS_LAST_ERROR)
+            prefs.remove(Keys.GOOGLE_TASKS_CODE_VERIFIER)
         }
     }
 

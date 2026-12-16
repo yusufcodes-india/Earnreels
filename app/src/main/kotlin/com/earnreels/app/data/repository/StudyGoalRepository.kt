@@ -50,4 +50,16 @@ class StudyGoalRepository(private val studyGoalDao: StudyGoalDao) {
     suspend fun deleteGoal(goalId: Long) {
         studyGoalDao.deleteGoal(goalId)
     }
+
+    suspend fun markGoalCompleted(goalId: Long) {
+        val existing = studyGoalDao.getGoalById(goalId) ?: return
+        if (!existing.isCompleted) {
+            studyGoalDao.updateGoal(
+                existing.copy(
+                    completedMinutes = maxOf(existing.completedMinutes, existing.targetMinutes),
+                    isCompleted = true
+                )
+            )
+        }
+    }
 }

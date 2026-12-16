@@ -13,10 +13,16 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.lifecycleScope
 import com.earnreels.app.blocking.EarnReelsTileService
 import com.earnreels.app.core.time.TodayProvider
+import com.earnreels.app.data.local.EarnReelsDatabase
+import com.earnreels.app.data.preferences.UserPreferences
+import com.earnreels.app.data.remote.GoogleTasksSyncManager
+import com.earnreels.app.data.repository.StudyGoalRepository
 import com.earnreels.app.ui.theme.EarnReelsTheme
 import com.earnreels.app.worker.MidnightResetWorker
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
 
@@ -33,6 +39,7 @@ class MainActivity : ComponentActivity() {
         TodayProvider.shared.refresh()
         // Ensure midnight reset worker is scheduled
         MidnightResetWorker.scheduleMidnightReset(applicationContext)
+        handleGoogleOAuthRedirect(intent)
 
         val filter = IntentFilter().apply {
             addAction(Intent.ACTION_DATE_CHANGED)
@@ -78,6 +85,31 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         TodayProvider.shared.refresh()
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleGoogleOAuthRedirect(intent)
+    }
+
+    private fun handleGoogleOAuthRedirect(intent: Intent?) {
+        val data = intent?.data ?: return
+        if (data.scheme == "com.earnreels.app" && (data.host == "oauth2redirect" || data.path == "/oauth2redirect")) {
+            val code = data.getQueryParameter("code")
+            val error = data.getQueryParameter("error")
+            val prefs = UserPreferences(applicationContext)
+            val db = EarnReelsDatabase.getInstance(applicationContext)
+            val goalRepo = StudyGoalRepository(db.studyGoalDao())
+            val syncManager = GoogleTasksSyncManager(prefs, goalRepo)
+            lifecycleScope.launch {
+                if (!code.isNullOrBlank()) {
+                    syncManager.completeAuthFromCode(code)
+                } else if (!error.isNullOrBlank()) {
+                    prefs.updateGoogleTasksSyncResult(null, "Google sign-in canceled ($error)")
+                }
+            }
+        }
     }
 
     override fun onDestroy() {

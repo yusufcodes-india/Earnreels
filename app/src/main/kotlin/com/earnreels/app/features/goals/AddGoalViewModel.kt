@@ -1,12 +1,16 @@
 package com.earnreels.app.features.goals
 
+import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.earnreels.app.core.time.TodayProvider
+import com.earnreels.app.data.preferences.GoalReminderConfig
 import com.earnreels.app.data.preferences.UserPreferences
+import com.earnreels.app.data.remote.GoogleTasksSyncManager
 import com.earnreels.app.data.repository.StudyGoalRepository
 import com.earnreels.app.domain.model.FocusSession
 import com.earnreels.app.domain.model.StudyGoalCategory
+import com.earnreels.app.notifications.GoalReminderScheduler
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -17,7 +21,8 @@ import kotlinx.coroutines.launch
 class AddGoalViewModel(
     private val repository: StudyGoalRepository,
     private val preferences: UserPreferences? = null,
-    private val todayProvider: TodayProvider = TodayProvider.shared
+    private val todayProvider: TodayProvider = TodayProvider.shared,
+    private val appContext: Context? = null
 ) : ViewModel() {
 
     private val _title = MutableStateFlow("")
@@ -47,6 +52,24 @@ class AddGoalViewModel(
 
     private val _customCategoryError = MutableStateFlow<String?>(null)
     val customCategoryError: StateFlow<String?> = _customCategoryError.asStateFlow()
+
+    private val _reminderEnabled = MutableStateFlow(false)
+    val reminderEnabled: StateFlow<Boolean> = _reminderEnabled.asStateFlow()
+
+    private val _reminderHour = MutableStateFlow(19)
+    val reminderHour: StateFlow<Int> = _reminderHour.asStateFlow()
+
+    private val _reminderMinute = MutableStateFlow(0)
+    val reminderMinute: StateFlow<Int> = _reminderMinute.asStateFlow()
+
+    fun setReminderEnabled(enabled: Boolean) {
+        _reminderEnabled.value = enabled
+    }
+
+    fun setReminderTime(hour: Int, minute: Int) {
+        _reminderHour.value = hour.coerceIn(0, 23)
+        _reminderMinute.value = minute.coerceIn(0, 59)
+    }
 
     fun updateTitle(value: String) {
         _title.value = value
@@ -120,18 +143,39 @@ class AddGoalViewModel(
 
         val resolvedLabel = if (customActive) customInput else _selectedCategoryLabel.value
         val matchedDefault = StudyGoalCategory.fromStored(resolvedLabel)
+        val remEnabled = _reminderEnabled.value
+        val remHour = _reminderHour.value
+        val remMinute = _reminderMinute.value
 
         viewModelScope.launch {
             if (customActive) {
                 preferences?.addCustomGoalCategory(customInput)
             }
-            repository.addGoal(
+            val goalId = repository.addGoal(
                 title = trimmedTitle,
                 targetMinutes = mins,
                 category = matchedDefault ?: StudyGoalCategory.OTHER,
                 date = todayProvider.currentDateString(),
                 categoryLabel = resolvedLabel
             )
+            if (remEnabled) {
+                preferences?.setGoalReminder(
+                    goalId,
+                    GoalReminderConfig(hour = remHour, minute = remMinute, enabled = true)
+                )
+                appContext?.let { ctx ->
+                    GoalReminderScheduler.schedule(ctx, goalId, trimmedTitle, remHour, remMinute)
+                }
+            }
+            if (preferences != null) {
+                launch {
+                    GoogleTasksSyncManager(preferences, repository).pushGoalCreated(
+                        goalId = goalId,
+                        title = trimmedTitle,
+                        targetMinutes = mins
+                    )
+                }
+            }
             resetForm()
             onSaved()
         }
@@ -146,6 +190,9 @@ class AddGoalViewModel(
         _titleError.value = null
         _durationError.value = null
         _customCategoryError.value = null
+        _reminderEnabled.value = false
+        _reminderHour.value = 19
+        _reminderMinute.value = 0
     }
 
     companion object {

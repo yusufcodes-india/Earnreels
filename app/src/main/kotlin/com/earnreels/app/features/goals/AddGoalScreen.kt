@@ -30,9 +30,11 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.InputChip
 import androidx.compose.material3.InputChipDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
@@ -75,6 +77,9 @@ fun AddGoalScreen(
     val titleError by viewModel.titleError.collectAsStateWithLifecycle()
     val durationError by viewModel.durationError.collectAsStateWithLifecycle()
     val customCategoryError by viewModel.customCategoryError.collectAsStateWithLifecycle()
+    val reminderEnabled by viewModel.reminderEnabled.collectAsStateWithLifecycle()
+    val reminderHour by viewModel.reminderHour.collectAsStateWithLifecycle()
+    val reminderMinute by viewModel.reminderMinute.collectAsStateWithLifecycle()
 
     var expanded by remember { mutableStateOf(false) }
 
@@ -280,6 +285,73 @@ fun AddGoalScreen(
                     style = MaterialTheme.typography.bodySmall,
                     color = ErrorRed
                 )
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "Daily reminder",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = PrimaryText
+                    )
+                    Text(
+                        text = if (reminderEnabled) {
+                            "Notify at ${com.earnreels.app.domain.model.AppSettings.formatTime(reminderHour, reminderMinute)} if incomplete"
+                        } else {
+                            "Off"
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = SecondaryText
+                    )
+                }
+                Switch(
+                    checked = reminderEnabled,
+                    onCheckedChange = { viewModel.setReminderEnabled(it) }
+                )
+            }
+
+            if (reminderEnabled) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    listOf(9 to 0, 14 to 0, 19 to 0, 21 to 0).forEach { (h, m) ->
+                        val selected = reminderHour == h && reminderMinute == m
+                        FilterChip(
+                            selected = selected,
+                            onClick = { viewModel.setReminderTime(h, m) },
+                            label = { Text(com.earnreels.app.domain.model.AppSettings.formatTime(h, m)) },
+                            modifier = Modifier.defaultMinSize(minHeight = 48.dp)
+                        )
+                    }
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    OutlinedButton(
+                        onClick = { viewModel.setReminderTime((reminderHour + 23) % 24, reminderMinute) },
+                        modifier = Modifier.defaultMinSize(minHeight = 48.dp)
+                    ) { Text("-1h") }
+                    OutlinedButton(
+                        onClick = { viewModel.setReminderTime((reminderHour + 1) % 24, reminderMinute) },
+                        modifier = Modifier.defaultMinSize(minHeight = 48.dp)
+                    ) { Text("+1h") }
+                    OutlinedButton(
+                        onClick = { viewModel.setReminderTime(reminderHour, (reminderMinute + 45) % 60) },
+                        modifier = Modifier.defaultMinSize(minHeight = 48.dp)
+                    ) { Text("-15m") }
+                    OutlinedButton(
+                        onClick = { viewModel.setReminderTime(reminderHour, (reminderMinute + 15) % 60) },
+                        modifier = Modifier.defaultMinSize(minHeight = 48.dp)
+                    ) { Text("+15m") }
+                }
             }
 
             Spacer(modifier = Modifier.height(Spacing.sm))
